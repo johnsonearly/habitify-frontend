@@ -1,0 +1,70 @@
+import axios from "axios";
+import { useAuthStore } from "../store/useAuthStore";
+
+const api = axios.create({
+  baseURL: (import.meta.env.VITE_API_BASE_URL as string) || "http://localhost:8080/",
+  withCredentials: true, // MANDATORY: Forces the browser to send the HttpOnly refresh cookie
+  headers: {
+    "Content-Type": "application/json",
+  },
+});
+
+// 1. Request Interceptor: Attach the access token dynamically
+api.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem("access_token");
+    if (token && config.headers) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
+
+// 2. Response Interceptor: Handle automatic silent token refreshing
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const originalRequest = error.config;
+
+    // Check if the error is 401 (Expired Access Token) and we haven't already tried to refresh
+    if (error.response?.status === 401 && !originalRequest._retry) {
+      originalRequest._retry = true;
+
+      try {
+        console.log("[Axios Interceptor] Access token expired. Attempting silent refresh...");
+        
+        // Call the refresh endpoint. The browser automatically appends the refresh_token cookie.
+        const response = await axios.post<{ accessToken: string }>(
+          "http://localhost:8080/v1/auth/refresh",
+          {},
+          { withCredentials: true }
+        );
+
+        const newAccessToken = response.data.accessToken;
+        console.log("[Axios Interceptor] Refresh successful! Updating access token storage.");
+
+        // Store the new token in localStorage
+        localStorage.setItem("access_token", newAccessToken);
+
+        // Update the failed request's authorization header with the fresh token
+        originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
+
+        // Re-run the original API call seamlessly
+        return api(originalRequest);
+      } catch (refreshError) {
+        console.error("[Axios Interceptor] Refresh token expired or invalid. Evicting user session.");
+        
+        // Both tokens are dead. Wipe frontend storage completely and log out.
+        localStorage.removeItem("access_token");
+        useAuthStore.getState().clearAuth(); 
+        
+        return Promise.reject(refreshError);
+      }
+    }
+
+    return Promise.reject(error);
+  }
+);
+
+export default api;

@@ -1,0 +1,114 @@
+import { createBrowserRouter, Outlet } from "react-router-dom";
+import { useState, useEffect } from "react";
+import HomePage from "../pages/HomePage";
+import GetStartedPage from "../pages/GetStartedSection";
+import PageLoader from "../components/PageLoader"
+import DashboardPage from "../pages/Dashboard/DashboardPage";
+import HabitPage from "../pages/Habits/HabitPage";
+import SquadMatchPage from "../pages/SquadMatchPage";
+import DashboardLayout from "../layout/DashboardLayout";
+import SquadPage from "../pages/Squad/SquadPage";
+import ProfilePage from "../pages/Profile/ProfilePage";
+import CreateHabitPage from "../pages/HabitPage";
+
+
+const GlobalLayout = () => {
+  const [showLoader, setShowLoader] = useState(false);
+  const [isExiting, setIsExiting] = useState(false);
+
+  useEffect(() => {
+    const handleTransition = () => {
+      // 1. Instantly drop the bars down
+      setIsExiting(false);
+      setShowLoader(true);
+
+      // 2. Wait for the page to change behind the scenes, then trigger fade out
+      const fadeTimeout = setTimeout(() => {
+        setIsExiting(true);
+
+        // 3. Completely clear the loader once it fades out
+        const clearTimeoutId = setTimeout(() => {
+          setShowLoader(false);
+          setIsExiting(false);
+        }, 300); // matches CSS fadeOut duration
+
+        return () => clearTimeout(clearTimeoutId);
+      }, 700); // holds the bars down briefly while the component switches
+
+      return () => clearTimeout(fadeTimeout);
+    };
+
+    // Listen for our custom link clicks
+    window.addEventListener("trigger-page-transition", handleTransition);
+    return () => window.removeEventListener("trigger-page-transition", handleTransition);
+  }, []);
+
+  return (
+    <>
+      {showLoader && <PageLoader isExiting={isExiting} />}
+      <Outlet />
+    </>
+  );
+};
+
+export const router = createBrowserRouter([
+  {
+    element: <GlobalLayout />,
+    children: [
+      {
+        index: true,
+        element: <HomePage />,
+      },
+
+      {
+        path: "get-started",
+        element: <GetStartedPage />,
+      },
+      {
+        path: "create-habit",
+        element: <CreateHabitPage/>
+
+      },
+      {
+        path: "squad-match/:groupId",
+        element: <SquadMatchPage/>
+
+      },
+
+      {
+        element: <DashboardLayout />,
+        children: [
+          {
+            path: "dashboard",
+            element: <DashboardPage />,
+          },
+          
+
+          {
+            path: "habits",
+            element: <HabitPage />,
+          },
+           {
+            path: "squad",
+            element: <SquadPage />,
+          },
+
+          {
+            path: "group",
+            element: <SquadMatchPage />,
+          },
+
+          {
+            path: "profile",
+            element: <ProfilePage />,
+          },
+
+          {
+            path: "settings",
+            // element: <SettingsPage />,
+          },
+        ],
+      },
+    ],
+  },
+]);
