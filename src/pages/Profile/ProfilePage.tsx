@@ -1,5 +1,6 @@
 import ProfileHeader from "../../components/profile/ProfileHeader";
-import StatCard from "../../components/dashboard/StatCard";
+import Panel from "../../components/dashboard/ui/Panel";
+import SectionHeading from "../../components/dashboard/ui/SectionHeading";
 import HabitProgressItem from "../../components/habit/HabitProgressitem";
 const profile = {
   name: "Johnson Ojo",
@@ -34,38 +35,34 @@ const habits = [
     currentDay: 14,
     totalDays: 90,
     phase: 1,
-    streak: 14,
-    color: "#22C55E",
+    streak: 14
   },
   {
     title: "Morning exercise",
     currentDay: 22,
     totalDays: 45,
     phase: 2,
-    streak: 7,
-    color: "#8B5CF6",
+    streak: 7
   },
   {
     title: "Content creation",
     currentDay: 5,
     totalDays: 30,
     phase: 1,
-    streak: 5,
-    color: "#F59E0B",
+    streak: 5
   },
   {
     title: "No phone after 10pm",
     currentDay: 9,
     totalDays: 30,
     phase: 1,
-    streak: 3,
-    color: "#3B82F6",
+    streak: 3
   },
 ];
 
 export default function ProfilePage() {
   return (
-    <div className="mx-auto max-w-7xl space-y-10 p-6">
+    <div className="space-y-12">
       <ProfileHeader
         name={profile.name}
         memberSince={profile.memberSince}
@@ -76,50 +73,32 @@ export default function ProfilePage() {
         onEditProfile={() => console.log("Edit Profile")}
       />
 
-      <div className="grid gap-8 lg:grid-cols-3">
-        {/* Left Column */}
-        <aside className="space-y-6">
-          <section className="rounded-2xl border border-gray-200 bg-white p-6">
-            <h2 className="text-lg font-semibold text-gray-900">
-              About
-            </h2>
-            <p className="mt-1 text-sm text-gray-500">
-              A quick overview of your habit journey.
-            </p>
+      <Panel>
+        <dl className="grid grid-cols-3 divide-x divide-gray-100">
+          {stats.map((stat) => (
+            <div key={stat.id} className="px-4 py-5 text-center sm:px-6 sm:text-left">
+              <dd className="text-2xl font-extrabold tabular-nums tracking-tight text-gray-900">{stat.value}</dd>
+              <dt className="mt-0.5 text-sm text-gray-600">{stat.title}</dt>
+            </div>
+          ))}
+        </dl>
+      </Panel>
 
-            <p className="mt-5 leading-7 text-gray-600">
-              {profile.bio}
-            </p>
-          </section>
+      <div className="grid gap-12 lg:grid-cols-5">
+        <section className="lg:col-span-2">
+          <SectionHeading title="About" />
+          <p className="text-base leading-relaxed text-gray-600">{profile.bio}</p>
+        </section>
 
-          <section className="grid grid-cols-1 gap-4 sm:grid-cols-3 lg:grid-cols-1">
-            {stats.map((stat) => (
-              <StatCard
-                key={stat.id}
-                title={stat.title}
-                value={stat.value}
-              />
-            ))}
-          </section>
-        </aside>
-
-        {/* Right Column */}
-        <section className="rounded-2xl border border-gray-200 bg-white p-6 lg:col-span-2">
-          <div className="mb-6">
-            <h2 className="text-lg font-semibold text-gray-900">
-              Current Habits
-            </h2>
-
-            <p className="mt-1 text-sm text-gray-500">
-              Stay consistent and keep your streaks alive.
-            </p>
-          </div>
-
-          <div className="divide-y divide-gray-100">
-            {habits.map((habit) => (
-              <HabitProgressItem key={habit.title} {...habit} />
-            ))}
-          </div>
+        <section className="lg:col-span-3">
+          <SectionHeading title="Current habits" />
+          <Panel>
+            <ul className="divide-y divide-gray-100">
+              {habits.map((habit) => (
+                <HabitProgressItem key={habit.title} {...habit} />
+              ))}
+            </ul>
+          </Panel>
         </section>
       </div>
     </div>

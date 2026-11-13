@@ -1,53 +1,36 @@
-
 import Leaderboard from "../../components/dashboard/Leaderboard";
+import PageHeader from "../../components/dashboard/ui/PageHeader";
 import SquadFeed from "../../components/squad/feed/SquadFeed";
 import SquadOverview from "../../components/squad/overview/SquadOverview";
 import SquadCard from "../../components/squad/SquadCard";
-import type {
-  FeedActivity,
- HabitSquad,
- LeaderboardMember,
- SquadOverviewMember,
-  
-} from "../../types";
+import type { FeedActivity, HabitSquad, LeaderboardMember, SquadOverviewMember } from "../../types";
 
 interface Props {
-    squads : HabitSquad[]
-    activities: FeedActivity[]
-    member: SquadOverviewMember[]
-    leaderboard: LeaderboardMember[]
-
+  squads: HabitSquad[];
+  activities: FeedActivity[];
+  member: SquadOverviewMember[];
+  leaderboard: LeaderboardMember[];
 }
 
-export default function SquadPageContent({
-  squads,
-  activities,
-  member,
-  leaderboard,
-}: Props) {
+export default function SquadPageContent({ squads, activities, member, leaderboard }: Props) {
   if (!squads) {
-    return <div>Loading...</div>;
+    return <p className="text-base text-gray-600">Finding your squad...</p>;
   }
 
   return (
-    <div className="space-y-8">
-      {/* Top Squad Card */}
+    <div className="space-y-12">
+      <PageHeader title="Your squad" subtitle="The people who've got your back." />
+
       <SquadCard squads={squads} />
 
-      {/* Bottom Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-6">
-        {/* Left Column */}
-        <SquadFeed activities={activities} />
+      <div className="grid gap-12 lg:grid-cols-5">
+        <div className="lg:col-span-3">
+          <SquadFeed activities={activities} />
+        </div>
 
-        {/* Right Column */}
-        <div className="space-y-6">
-          
-
+        <div className="space-y-12 lg:col-span-2">
           <Leaderboard members={leaderboard} />
-          <SquadOverview
-            members={member}
-            habitName="Reading Squad"
-          />
+          <SquadOverview members={member} habitName="Reading Squad" />
         </div>
       </div>
     </div>

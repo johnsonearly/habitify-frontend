@@ -1,16 +1,42 @@
-import { Outlet } from "react-router-dom";
+import { MotionConfig } from "framer-motion";
+import { Outlet, useNavigate } from "react-router-dom";
+
 import Sidebar from "../components/dashboard/Sidebar";
+import { MobileHeader, MobileTabBar } from "../components/dashboard/MobileNav";
+import { useAuthStore } from "../store/useAuthStore";
 
 export default function DashboardLayout() {
-  return (
-    <div className="flex min-h-screen bg-gray-50">
-      <Sidebar />
+  const navigate = useNavigate();
+  const logoutUser = useAuthStore((state) => state.logoutUser);
 
-      <main className="flex-1 h-screen overflow-y-auto p-8">
-        <div className="max-w-7xl mx-auto">
-          <Outlet />
+  const handleSignOut = async () => {
+    await logoutUser();
+    navigate("/signin");
+  };
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="relative flex h-dvh overflow-hidden bg-canvas text-gray-900">
+        {/* Soft green glow, the same device the homepage uses for its background */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-48 right-0 h-[480px] w-[480px] rounded-full bg-green-100/60 blur-[120px]"
+        />
+
+        <Sidebar onSignOut={handleSignOut} />
+
+        <div className="relative flex min-w-0 flex-1 flex-col">
+          <MobileHeader onSignOut={handleSignOut} />
+
+          <main className="flex-1 overflow-y-auto px-5 py-8 md:px-10 md:py-12">
+            <div className="mx-auto max-w-6xl">
+              <Outlet />
+            </div>
+          </main>
+
+          <MobileTabBar />
         </div>
-      </main>
-    </div>
+      </div>
+    </MotionConfig>
   );
 }

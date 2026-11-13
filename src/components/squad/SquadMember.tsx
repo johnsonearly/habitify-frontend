@@ -1,55 +1,33 @@
-import { Check, X } from "lucide-react";
-import type { SquadMember } from "../../types/squad";
 import { Link } from "react-router-dom";
 
+import Avatar from "../dashboard/ui/Avatar";
+import Pill from "../dashboard/ui/Pill";
+import Streak from "../dashboard/ui/Streak";
+import type { SquadMember as SquadMemberType } from "../../types/squad";
+
 interface Props {
-  member: SquadMember;
+  member: SquadMemberType;
 }
 
 export default function SquadMember({ member }: Props) {
   return (
-    <div className="flex flex-col items-center gap-2 min-w-[90px]">
-      <div
-        className={`
-        h-12
-        w-12
-        rounded-full
-        flex
-        items-center
-        justify-center
-        font-semibold
-        ${
-          member.isCurrentUser
-            ? "bg-blue-100 text-blue-700"
-            : "bg-emerald-100 text-emerald-700"
-        }
-      `}
-      >
-        {member.initials}
-      </div>
+    <li className="flex items-center gap-3.5 px-4 py-4 sm:px-6">
+      <Avatar
+        initials={member.initials ?? member.name.slice(0, 2).toUpperCase()}
+        size="md"
+        highlight={member.isCurrentUser}
+      />
 
-      <div className="text-center">
-        <Link to = "/profile">
-        <p className="font-semibold">
+      <div className="min-w-0 flex-1">
+        <Link to="/profile" className="truncate text-base font-semibold text-gray-900 hover:text-green-700">
           {member.isCurrentUser ? "You" : member.name}
-        </p></Link>
-
-        {member.checkedIn ? (
-          <p className="text-emerald-500 text-sm flex items-center justify-center gap-1">
-            <Check size={14} />
-            checked in
-          </p>
-        ) : (
-          <p className="text-red-500 text-sm flex items-center justify-center gap-1">
-            <X size={14} />
-            not yet
-          </p>
-        )}
-
-        <p className="text-gray-400 text-sm">
-          {member.streak}d streak
-        </p>
+        </Link>
+        <div className="mt-0.5">
+          <Streak days={member.streak} label />
+        </div>
       </div>
-    </div>
+
+      <Pill tone={member.checkedIn ? "green" : "gray"}>{member.checkedIn ? "Checked in" : "Not yet"}</Pill>
+    </li>
   );
 }

@@ -1,35 +1,19 @@
+import Select from "../dashboard/ui/Select";
+
 interface Props {
   habits: string[];
   selected: string;
-  onChange: (habit: string) =>void;
+  onChange: (habit: string) => void;
 }
 
-export default function HabitSelector({
-  habits,
-  selected,
-  onChange,
-}: Props) {
+export default function HabitSelector({ habits, selected, onChange }: Props) {
   return (
-    <select
+    <Select
+      variant="heading"
+      ariaLabel="Choose squad"
       value={selected}
-      onChange={(e) => onChange(e.target.value)}
-      className="
-        bg-transparent
-        text-xl
-        font-bold
-        outline-none
-        cursor-pointer
-      "
-    >
-      {habits.map((habit) => (
-        <option
-          key={habit}
-          value={habit}
-          className="text-black"
-        >
-          {habit}
-        </option>
-      ))}
-    </select>
+      onChange={onChange}
+      options={habits.map((habit) => ({ value: habit, label: habit }))}
+    />
   );
 }

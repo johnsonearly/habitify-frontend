@@ -1,28 +1,14 @@
+import Button from "../dashboard/ui/Button";
+
 interface Props {
   memberName: string;
   onClick: () => void;
 }
 
-export default function NudgeButton({
-  memberName,
-  onClick,
-}: Props) {
+export default function NudgeButton({ memberName, onClick }: Props) {
   return (
-    <button
-      onClick={onClick}
-      className="
-      px-5
-      py-3
-      rounded-xl
-      border
-      border-green-500
-      hover:bg-green-500
-      hover:text-white
-      cursor:pointer
-      transition
-    "
-    >
+    <Button onClick={onClick} className="w-full sm:w-auto">
       Nudge {memberName}
-    </button>
+    </Button>
   );
 }

@@ -1,11 +1,11 @@
 import { useState } from "react";
-import Navbar from "./Navbar";
-import StatCard from "./StatCard";
-import HabitSection from "./HabitSection";
-import SquadActivity from "./SquadActivity";
-import Leaderboard from "./Leaderboard";
-import { Target, CheckCircle2, Flame } from "lucide-react";
 
+import HabitSection from "./HabitSection";
+import Leaderboard from "./Leaderboard";
+import SquadActivity from "./SquadActivity";
+import PageHeader from "./ui/PageHeader";
+import Streak from "./ui/Streak";
+import { formatDashboardDate, getGreeting } from "../../utils/date";
 import type {
   DashboardStats,
   Habit,
@@ -23,72 +23,58 @@ interface Props {
   onCheckIn: (id: string) => void;
 }
 
-export default function DashboardContent({
-  user,
-  stats,
-  habits,
-  leaderboard,
-  activities,
-  onCheckIn,
-}: Props) {
-  // 1. Manage habit selection state
-  const [selectedHabitId, setSelectedHabitId] = useState<string>(
-    habits[0]?.id || ""
-  );
+const todayMessage = (done: number, total: number) => {
+  if (total === 0) return "Nothing on your list yet. Let's fix that.";
+  if (done === total) return "All done for today. Nicely done.";
+  if (done === 0) return `${total} ${total === 1 ? "habit" : "habits"} to check in today. Start with the easy one.`;
+  return `${done} down, ${total - done} to go.`;
+};
+
+export default function DashboardContent({ user, stats, habits, leaderboard, activities, onCheckIn }: Props) {
+  const [selectedHabitId, setSelectedHabitId] = useState<string>(habits[0]?.id || "");
 
   if (!user) {
-    return <div>Loading...</div>;
+    return <p className="text-base text-gray-600">Getting your day ready...</p>;
   }
 
   return (
-    <div className="space-y-8">
-      <Navbar userName={user.name} />
-
-      <section className="grid grid-cols-1 gap-5 md:grid-cols-3">
-        {/* Active Habits */}
-        <StatCard
-          title="Active Habits"
-          value={stats.activeHabits}
-          icon={<Target className="h-5 w-5" />}
-          accentColor="blue"
-          description="Currently tracking"
-        />
-
-        {/* Checked In Today / Active Habits Ratio */}
-        <StatCard
-          title="Checked In Today"
-          value={stats.checkedInToday}
-          subValue={stats.activeHabits}
-          icon={<CheckCircle2 className="h-5 w-5" />}
-          accentColor="emerald"
-          description={`${Math.round(
-            (stats.checkedInToday / (stats.activeHabits || 1)) * 100
-          )}% completed`}
-        />
-
-        {/* Total Points */}
-        <StatCard
-          title="Total Points"
-          value={stats.totalPoints.toLocaleString()}
-          icon={<Flame className="h-5 w-5" />}
-          accentColor="amber"
-          trend={{ label: "+150 pts today", isPositive: true }}
-        />
-      </section>
+    <div className="space-y-12">
+      <PageHeader
+        eyebrow={formatDashboardDate()}
+        title={`${getGreeting()}, ${user.name}`}
+        subtitle={todayMessage(
+          habits.filter((habit) => habit.completedToday).length,
+          habits.length,
+        )}
+        action={
+          <p className="flex items-center gap-3 text-sm text-gray-600">
+            <Streak days={user.streak} label />
+            <span className="text-gray-300" aria-hidden="true">
+              |
+            </span>
+            <span>
+              <span className="font-semibold text-gray-900">{stats.totalPoints.toLocaleString()}</span> points
+            </span>
+          </p>
+        }
+      />
 
       <HabitSection habits={habits} onCheckIn={onCheckIn} />
 
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* 2. Pass down habits, selectedHabitId, and onHabitChange */}
-        <SquadActivity
-          activities={activities}
-          habits={habits}
-          selectedHabitId={selectedHabitId}
-          onHabitChange={setSelectedHabitId}
-        />
+      <div className="grid gap-12 lg:grid-cols-5">
+        <div className="lg:col-span-3">
+          <SquadActivity
+            activities={activities}
+            habits={habits}
+            selectedHabitId={selectedHabitId}
+            onHabitChange={setSelectedHabitId}
+          />
+        </div>
 
-        <Leaderboard members={leaderboard} />
-      </section>
+        <div className="lg:col-span-2">
+          <Leaderboard members={leaderboard} />
+        </div>
+      </div>
     </div>
   );
 }

@@ -1,81 +1,65 @@
-import { Flame } from "lucide-react";
+import { Trophy } from "lucide-react";
+
+import Avatar from "./ui/Avatar";
+import EmptyState from "./ui/EmptyState";
+import Panel from "./ui/Panel";
+import SectionHeading from "./ui/SectionHeading";
+import Streak from "./ui/Streak";
 import type { LeaderboardMember } from "../../types/squad";
 
 interface Props {
   members: LeaderboardMember[];
 }
 
-const getRank = (rank: number) => {
-  switch (rank) {
-    case 1:
-      return "🥇";
-    case 2:
-      return "🥈";
-    case 3:
-      return "🥉";
-    default:
-      return `#${rank}`;
-  }
-};
-
-export default function Leaderboard({
-  members,
-}: Props) {
+export default function Leaderboard({ members }: Props) {
   return (
-    <div className="rounded-2xl bg-white p-6 shadow-sm border border-gray-100">
-      <h2 className="mb-6 text-lg font-semibold text-gray-900">
-        Squad Leaderboard
-      </h2>
+    <section>
+      <SectionHeading title="Squad standings" />
 
-      <div className="space-y-3">
-        {members.map((member) => (
-          <div
-            key={member.id}
-            className={`flex items-center justify-between rounded-xl p-3 transition-all duration-200 hover:bg-gray-50 ${
-              member.isCurrentUser
-                ? "border border-emerald-200 bg-emerald-50"
-                : ""
-            }`}
-          >
-            {/* Left */}
-            <div className="flex items-center gap-4">
-              {/* Rank */}
-              <span className="w-8 text-center text-lg font-semibold">
-                {getRank(member.rank)}
-              </span>
+      <Panel>
+        {members.length > 0 ? (
+          <ol className="divide-y divide-gray-100">
+            {members.map((member) => (
+              <li
+                key={member.id}
+                className={`flex items-center gap-3.5 px-4 py-3.5 first:rounded-t-2xl last:rounded-b-2xl sm:px-5 ${
+                  member.isCurrentUser ? "bg-green-50/70" : ""
+                }`}
+              >
+                <span
+                  className={`w-4 text-center text-sm font-bold tabular-nums ${
+                    member.rank === 1 ? "text-green-700" : "text-gray-400"
+                  }`}
+                >
+                  {member.rank}
+                </span>
+                <Avatar initials={member.initials} highlight={member.isCurrentUser} />
 
-              {/* Avatar */}
-              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-100 font-semibold text-emerald-700">
-                {member.initials}
-              </div>
-
-              {/* Name */}
-              <div>
-                <p className="font-medium text-gray-900">
-                  {member.name}
-                  {member.isCurrentUser && (
-                    <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700">
-                      You
-                    </span>
-                  )}
-                </p>
-
-                <div className="mt-1 flex items-center gap-1 text-sm text-gray-500">
-                  <Flame size={14} className="text-orange-500" />
-                  {member.streak} day streak
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-base font-semibold text-gray-900">
+                    {member.name}
+                    {member.isCurrentUser && member.name !== "You" && (
+                      <span className="ml-2 text-sm font-medium text-green-700">You</span>
+                    )}
+                  </p>
+                  {member.streak !== undefined && <Streak days={member.streak} label />}
                 </div>
-              </div>
-            </div>
 
-            {/* Points */}
-            <div className="rounded-full bg-indigo-50 px-4 py-2">
-              <p className="text-right text-sm font-bold text-indigo-700">
-                {member.points} pts
-              </p>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
+                <p className="text-base font-bold tabular-nums text-gray-900">
+                  {member.points}
+                  <span className="ml-1 text-sm font-normal text-gray-500">pts</span>
+                </p>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <EmptyState
+            icon={Trophy}
+            title="Standings start with the first check-in"
+            description="Points and streaks will show up here once your squad gets going."
+          />
+        )}
+      </Panel>
+    </section>
   );
 }

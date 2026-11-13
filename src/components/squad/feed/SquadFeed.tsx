@@ -1,31 +1,40 @@
-import FeedItem from "./FeedItem";
-import type { FeedActivity} from "../../../types";
+import { MessageCircleHeart } from "lucide-react";
 
+import SquadActivityItem from "../../dashboard/SquadActivityItem";
+import EmptyState from "../../dashboard/ui/EmptyState";
+import SectionHeading from "../../dashboard/ui/SectionHeading";
+import type { FeedActivity } from "../../../types";
 
 interface Props {
-  activities: FeedActivity[],
-  
+  activities: FeedActivity[];
 }
 
-export default function SquadFeed({
-  activities
-}: Props) {
+export default function SquadFeed({ activities }: Props) {
   return (
-    <div className="rounded-2xl  p-6">
-      <h2 className="text-sm font-bold uppercase tracking-wider text-gray-400 mb-5">
-        Squad Feed
-      </h2>
+    <section>
+      <SectionHeading title="Recent activity" />
 
-      <div>
-        {activities.map((activity) => (
-          <FeedItem
-            key={activity.id}
-            activity={activity}
-          />
-        ))}
-       
-      </div>
-     
-    </div>
+      {activities.length > 0 ? (
+        <ul className="divide-y divide-gray-200/70">
+          {activities.map((activity) => (
+            <SquadActivityItem
+              key={activity.id}
+              initials={activity.initials}
+              name={activity.memberName}
+              isCurrentUser={activity.memberName === "You"}
+              action={activity.title}
+              detail={activity.subtitle || undefined}
+              time={activity.time}
+            />
+          ))}
+        </ul>
+      ) : (
+        <EmptyState
+          icon={MessageCircleHeart}
+          title="Nothing to report yet"
+          description="Check-ins and milestones from your squad will show up here."
+        />
+      )}
+    </section>
   );
 }

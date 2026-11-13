@@ -1,4 +1,4 @@
-import React, { useState, type ChangeEvent, type FormEvent } from "react";
+import React, { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { FaChrome } from "react-icons/fa";
 import TransitionLink from "../layout/TransitionLink"
@@ -322,9 +322,9 @@ const handleChange = (
             {/* Bottom Link */}
             <p className="mt-8 text-center text-xs text-zinc-500">
               Already have an account?{" "}
-              <span className="font-semibold text-green-600 cursor-pointer hover:underline">
+              <TransitionLink to="/signin" className="font-semibold text-green-600 hover:underline">
                 Sign in
-              </span>
+              </TransitionLink>
             </p>
           </div>
         </div>

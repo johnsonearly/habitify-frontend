@@ -1,62 +1,35 @@
-import { BellRing } from "lucide-react";
+import Avatar from "./ui/Avatar";
+import Button from "./ui/Button";
 
 interface Props {
   initials: string;
   name: string;
   action: string;
   time: string;
+  detail?: string;
   needsNudge?: boolean;
   isCurrentUser?: boolean;
 }
 
-export default function SquadActivityItem({
-  initials,
-  name,
-  action,
-  time,
-  needsNudge,
-  isCurrentUser,
-}: Props) {
+/** A feed line that reads like a message from a friend: who, what they did, when. */
+export default function SquadActivityItem({ initials, name, action, time, detail, needsNudge, isCurrentUser }: Props) {
   return (
-    <article className="flex items-start justify-between gap-4 border-b border-gray-100 py-5 last:border-none">
-      {/* Left */}
-      <div className="flex min-w-0 flex-1 gap-4">
-        {/* Avatar */}
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-green-50 text-sm font-semibold text-green-700 ring-1 ring-green-100">
-          {initials}
-        </div>
+    <li className="flex items-start gap-3.5 py-4">
+      <Avatar initials={initials} highlight={isCurrentUser} />
 
-        {/* Content */}
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <h4 className="truncate font-semibold text-gray-900">
-              {isCurrentUser ? "You" : name}
-            </h4>
-
-            {isCurrentUser && (
-              <span className="rounded-full bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700">
-                You
-              </span>
-            )}
-          </div>
-
-          <p className="mt-1 text-sm leading-6 text-gray-600">
-            {action}
-          </p>
-
-          <p className="mt-2 text-xs text-gray-400">
-            {time}
-          </p>
-        </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-base leading-snug text-gray-600">
+          <span className="font-semibold text-gray-900">{isCurrentUser ? "You" : name}</span> {action}
+        </p>
+        {detail && <p className="mt-0.5 text-sm font-medium text-green-700">{detail}</p>}
+        <p className="mt-1 text-sm text-gray-500">{time}</p>
       </div>
 
-      {/* Action */}
       {needsNudge && (
-        <button className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-green-200 bg-white px-3 py-2 text-sm font-medium text-green-700 transition hover:border-green-600 hover:bg-green-50">
-          <BellRing size={16} />
+        <Button size="sm" className="mt-0.5">
           Nudge
-        </button>
+        </Button>
       )}
-    </article>
+    </li>
   );
 }

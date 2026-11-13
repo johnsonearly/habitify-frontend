@@ -1,4 +1,10 @@
-import { Edit2 } from "lucide-react";
+import { Pencil } from "lucide-react";
+
+import Avatar from "../dashboard/ui/Avatar";
+import Button from "../dashboard/ui/Button";
+import Pill from "../dashboard/ui/Pill";
+import Panel from "../dashboard/ui/Panel";
+import ProgressBar from "../dashboard/ui/ProgressBar";
 
 interface ProfileHeaderProps {
   name: string;
@@ -21,8 +27,6 @@ export default function ProfileHeader({
   avatar,
   onEditProfile,
 }: ProfileHeaderProps) {
-  const progress = (currentXP / nextLevelXP) * 100;
-
   const initials = name
     .split(" ")
     .map((n) => n[0])
@@ -31,70 +35,42 @@ export default function ProfileHeader({
     .toUpperCase();
 
   return (
-    <section className="rounded-3xl border border-gray-200 bg-white p-8 shadow-sm">
-      <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
-        <div className="flex flex-1 gap-6">
-          {/* Avatar */}
-          {avatar ? (
-            <img
-              src={avatar}
-              alt={name}
-              className="h-20 w-20 rounded-full object-cover ring-4 ring-white shadow-sm"
-            />
-          ) : (
-            <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-green-50 to-green-100 text-2xl font-bold text-green-700 ring-4 ring-white shadow-sm">
-              {initials}
-            </div>
-          )}
+    <Panel className="p-5 sm:p-7">
+      <div className="flex items-start gap-4 sm:gap-5">
+        <Avatar initials={initials} size="lg" src={avatar} alt={name} highlight />
 
-          {/* Content */}
-          <div className="flex-1">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <h1 className="text-3xl font-bold tracking-tight text-gray-900">
-                  {name}
-                </h1>
-
-                <p className="mt-1 text-sm text-gray-500">
-                  Member since {memberSince}
-                </p>
-
-                <div className="mt-4 inline-flex items-center rounded-full border border-green-200 bg-green-50 px-4 py-1.5 text-sm font-medium text-green-700">
-                  Level {level} • {title}
-                </div>
-              </div>
-
-              <button
-                onClick={onEditProfile}
-                className="inline-flex items-center gap-2 rounded-xl border border-green-600 bg-white px-5 py-3 font-medium text-green-700 transition hover:bg-green-600 hover:text-white"
-              >
-                <Edit2 size={18} />
-                Edit Profile
-              </button>
-            </div>
-
-            {/* XP */}
-            <div className="mt-8">
-              <div className="mb-3 flex items-center justify-between text-sm">
-                <span className="font-medium text-gray-700">
-                  {currentXP} / {nextLevelXP} XP
-                </span>
-
-                <span className="text-gray-500">
-                  {nextLevelXP - currentXP} XP to Level {level + 1}
-                </span>
-              </div>
-
-              <div className="h-2 overflow-hidden rounded-full bg-gray-200">
-                <div
-                  className="h-full rounded-full bg-green-600 transition-all duration-500"
-                  style={{ width: `${progress}%` }}
-                />
-              </div>
-            </div>
+        <div className="min-w-0 flex-1">
+          <h1 className="text-2xl font-extrabold tracking-tight text-gray-900">{name}</h1>
+          <p className="mt-1 text-sm text-gray-600">Member since {memberSince}</p>
+          <div className="mt-3">
+            <Pill>
+              Level {level} · {title}
+            </Pill>
           </div>
         </div>
+
+        <Button size="sm" onClick={onEditProfile} className="hidden sm:inline-flex">
+          <Pencil size={14} aria-hidden="true" />
+          Edit profile
+        </Button>
       </div>
-    </section>
+
+      <div className="mt-6">
+        <div className="mb-2.5 flex items-baseline justify-between text-sm text-gray-600">
+          <span className="font-medium text-gray-900">
+            {currentXP} / {nextLevelXP} XP
+          </span>
+          <span>
+            {nextLevelXP - currentXP} XP to level {level + 1}
+          </span>
+        </div>
+        <ProgressBar value={currentXP} max={nextLevelXP} className="h-2" />
+      </div>
+
+      <Button onClick={onEditProfile} className="mt-5 w-full sm:hidden">
+        <Pencil size={14} aria-hidden="true" />
+        Edit profile
+      </Button>
+    </Panel>
   );
 }

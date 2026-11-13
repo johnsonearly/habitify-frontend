@@ -6,6 +6,9 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
+  /* Dashboard canvas (additive token; does not affect existing pages) */
+  --color-canvas: #F8FAF9;
+
   /* 1. Map the animation classes to their keyframes */
   --animate-slide-down: slideDown 0.6s cubic-bezier(0.85, 0, 0.15, 1) forwards;
   --animate-fade-out: fadeOut 0.3s ease-out forwards;

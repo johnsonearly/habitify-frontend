@@ -1,4 +1,7 @@
 import OverviewItem from "./OverviewItem";
+import EmptyState from "../../dashboard/ui/EmptyState";
+import Panel from "../../dashboard/ui/Panel";
+import SectionHeading from "../../dashboard/ui/SectionHeading";
 import type { SquadOverviewMember } from "../../../types";
 
 interface Props {
@@ -6,31 +9,22 @@ interface Props {
   habitName: string;
 }
 
-export default function SquadOverview({
-  members,
-  habitName,
-}: Props) {
+export default function SquadOverview({ members, habitName }: Props) {
   return (
-    <div className="rounded-2xl p-6">
-      <h3 className="text-sm uppercase tracking-wider text-gray-400 font-semibold">
-        Squad Habits Overview
-      </h3>
+    <section>
+      <SectionHeading title="How everyone's doing" meta={habitName} />
 
-      <p className="text-gray-400 mt-2 mb-6">
-        All members —{" "}
-        <span className="text-black">
-          {habitName}
-        </span>
-      </p>
-
-      <div className="space-y-5">
-        {members.map((member) => (
-          <OverviewItem
-            key={member.id}
-            member={member}
-          />
-        ))}
-      </div>
-    </div>
+      <Panel>
+        {members.length > 0 ? (
+          <ul className="divide-y divide-gray-100">
+            {members.map((member) => (
+              <OverviewItem key={member.id} member={member} />
+            ))}
+          </ul>
+        ) : (
+          <EmptyState title="Nothing to compare yet" description="Progress shows up once everyone has a few check-ins." />
+        )}
+      </Panel>
+    </section>
   );
 }

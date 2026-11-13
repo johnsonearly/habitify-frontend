@@ -2,6 +2,7 @@ import { createBrowserRouter, Outlet } from "react-router-dom";
 import { useState, useEffect } from "react";
 import HomePage from "../pages/HomePage";
 import GetStartedPage from "../pages/GetStartedSection";
+import SignInPage from "../pages/SignInPage";
 import PageLoader from "../components/PageLoader"
 import DashboardPage from "../pages/Dashboard/DashboardPage";
 import HabitPage from "../pages/Habits/HabitPage";
@@ -9,6 +10,7 @@ import SquadMatchPage from "../pages/SquadMatchPage";
 import DashboardLayout from "../layout/DashboardLayout";
 import SquadPage from "../pages/Squad/SquadPage";
 import ProfilePage from "../pages/Profile/ProfilePage";
+import SettingsPage from "../pages/Settings/SettingsPage";
 import CreateHabitPage from "../pages/HabitPage";
 
 
@@ -65,6 +67,10 @@ export const router = createBrowserRouter([
         element: <GetStartedPage />,
       },
       {
+        path: "signin",
+        element: <SignInPage />,
+      },
+      {
         path: "create-habit",
         element: <CreateHabitPage/>
 
@@ -105,7 +111,7 @@ export const router = createBrowserRouter([
 
           {
             path: "settings",
-            // element: <SettingsPage />,
+            element: <SettingsPage />,
           },
         ],
       },

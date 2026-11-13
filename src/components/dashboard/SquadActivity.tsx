@@ -1,6 +1,10 @@
-import { Users } from "lucide-react";
+import { MessageCircleHeart } from "lucide-react";
+
 import SquadActivityItem from "./SquadActivityItem";
-import type { SquadActivity } from "../../types/squad";
+import EmptyState from "./ui/EmptyState";
+import SectionHeading from "./ui/SectionHeading";
+import Select from "./ui/Select";
+import type { SquadActivity as SquadActivityType } from "../../types/squad";
 
 interface HabitOption {
   id: string;
@@ -8,87 +12,57 @@ interface HabitOption {
 }
 
 interface Props {
-  activities?: SquadActivity[];
+  activities?: SquadActivityType[];
   habits?: HabitOption[];
   selectedHabitId: string;
   onHabitChange: (habitId: string) => void;
 }
 
-export default function SquadActivity({
-  activities = [],
-  habits = [],
-  selectedHabitId,
-  onHabitChange,
-}: Props) {
+const toInitials = (name: string) =>
+  name
+    .split(" ")
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+export default function SquadActivity({ activities = [], habits = [], selectedHabitId, onHabitChange }: Props) {
   return (
-    <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
-      {/* Header */}
-      <div className="border-b border-gray-100 px-6 py-5">
-        <div className="flex items-center gap-2">
-          <Users className="h-5 w-5 text-gray-500" />
+    <section>
+      <SectionHeading
+        title="What your squad's up to"
+        meta={
+          habits.length > 1 && (
+            <Select
+              ariaLabel="Show activity for"
+              align="end"
+              value={selectedHabitId}
+              onChange={onHabitChange}
+              options={habits.map((habit) => ({ value: habit.id, label: habit.title }))}
+            />
+          )
+        }
+      />
 
-          <h2 className="text-lg font-semibold text-gray-900">
-            Squad Activity
-          </h2>
-        </div>
-
-        <p className="mt-1 text-sm text-gray-500">
-          Stay updated with your accountability group.
-        </p>
-
-        <div className="mt-5">
-          <label className="mb-2 block text-sm font-medium text-gray-700">
-            Showing activity for
-          </label>
-
-          <select
-            value={selectedHabitId}
-            onChange={(e) => onHabitChange(e.target.value)}
-            className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-green-500 focus:ring-4 focus:ring-green-100"
-          >
-            {habits.map((habit) => (
-              <option
-                key={habit.id}
-                value={habit.id}
-              >
-                {habit.title}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      {/* Feed */}
-      <div className="px-6">
-        {activities.length > 0 ? (
-          activities.map((activity) => (
+      {activities.length > 0 ? (
+        <ul className="divide-y divide-gray-200/70">
+          {activities.map((activity) => (
             <SquadActivityItem
               key={activity.id}
-              initials={activity.memberName
-                .split(" ")
-                .map((n) => n[0])
-                .join("")
-                .slice(0, 2)
-                .toUpperCase()}
+              initials={toInitials(activity.memberName)}
               name={activity.memberName}
               action={activity.action}
               time={activity.createdAt}
             />
-          ))
-        ) : (
-          <div className="py-12 text-center">
-            <Users className="mx-auto h-10 w-10 text-gray-300" />
-
-            <h3 className="mt-4 font-medium text-gray-800">
-              No activity yet
-            </h3>
-
-            <p className="mt-2 text-sm text-gray-500">
-              Nobody has checked in for this habit yet.
-            </p>
-          </div>
-        )}
-      </div>
+          ))}
+        </ul>
+      ) : (
+        <EmptyState
+          icon={MessageCircleHeart}
+          title="Nothing to report yet"
+          description="Your next check-in could get things moving. When your squad checks in, you'll see it here."
+        />
+      )}
     </section>
   );
 }

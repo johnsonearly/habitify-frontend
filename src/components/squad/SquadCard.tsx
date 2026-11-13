@@ -1,93 +1,96 @@
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { UserPlus, Users } from "lucide-react";
+
 import HabitSelector from "../habit/HabitSelector";
-import SquadMember from "./SquadMember";
+import EmptyState from "../dashboard/ui/EmptyState";
+import Panel from "../dashboard/ui/Panel";
+import { buttonClass } from "../dashboard/ui/buttonStyles";
+import InviteCode from "./InviteCode";
 import NudgeButton from "./NudgeButton";
+import SquadMember from "./SquadMember";
 import type { HabitSquad } from "../../types";
 
 interface Props {
   squads: HabitSquad[];
 }
 
+const statusLine = (checkedIn: number, total: number) => {
+  if (checkedIn === total) return "Everyone's checked in today.";
+  if (checkedIn === 0) return "No one's checked in yet. Be the first.";
+  return `${checkedIn} of ${total} checked in today.`;
+};
+
 export default function SquadCard({ squads }: Props) {
-  // 1. Initialize state safely
-  const [selectedHabit, setSelectedHabit] = useState<string | undefined>(() => {
-    return squads && squads.length > 0 ? squads[0].habitName : undefined;
-  });
+  // Default to the first squad until the user picks one (works when data arrives after first render).
+  const [chosenHabit, setSelectedHabit] = useState<string | undefined>();
+  const selectedHabit = chosenHabit ?? squads?.[0]?.habitName;
 
-  // 2. Sync state when async squads data actually arrives
-  useEffect(() => {
-    if (!selectedHabit && squads && squads.length > 0) {
-      setSelectedHabit(squads[0].habitName);
-    }
-  }, [squads, selectedHabit]);
-
-  // 3. Find the selected squad safely
   const squad = useMemo(() => {
     if (!selectedHabit || !squads) return null;
     return squads.find((s) => s.habitName === selectedHabit) || null;
   }, [selectedHabit, squads]);
 
-  // 4. Fallback UI if data hasn't loaded yet
   if (!squad) {
     return (
-      <div className="rounded-2xl bg-white p-6 text-emerald-700/60 text-center border border-emerald-100 shadow-sm animate-pulse font-medium">
-        Loading squad data...
-      </div>
+      <Panel>
+        <EmptyState
+          icon={Users}
+          title="Your squad is waiting"
+          description="Tell us your goal and we'll match you with people working towards something similar."
+          action={
+            <Link to="/create-habit" className={buttonClass("primary")}>
+              Find my squad
+            </Link>
+          }
+        />
+      </Panel>
     );
   }
 
-  // 5. Safely pull members now that we know 'squad' definitely exists
-  const memberToNudge = squad.members.find((m) => !m.checkedIn);
+  const checkedIn = squad.members.filter((m) => m.checkedIn).length;
+  const memberToNudge = squad.members.find((m) => !m.checkedIn && !m.isCurrentUser);
 
   return (
-    <div className="rounded-2xl bg-white p-5 sm:p-6 border border-emerald-100/80 shadow-md shadow-emerald-950/[0.03] transition-all duration-300 hover:shadow-lg hover:border-emerald-200/60">
-      
-      {/* Header Section */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-emerald-50">
+    <Panel>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-gray-100 px-4 py-5 sm:px-6">
         <div>
-          <span className="text-xs font-bold tracking-wider text-emerald-600/75 uppercase">Active Squad</span>
-          <div className="flex items-center gap-1 mt-0.5">
-            <HabitSelector
-              habits={squads.flatMap((s) => s.habitName ? [s.habitName] : [])}
-              selected={selectedHabit ?? ""}
-              onChange={setSelectedHabit}
-            />
-          </div>
+          <HabitSelector
+            habits={squads.flatMap((s) => (s.habitName ? [s.habitName] : []))}
+            selected={selectedHabit ?? ""}
+            onChange={setSelectedHabit}
+          />
+          {squad.members.length > 0 && (
+            <p className="text-sm text-gray-600">{statusLine(checkedIn, squad.members.length)}</p>
+          )}
         </div>
-        
-        {/* Quick stat indicator badge */}
-        <div className="self-start sm:self-center px-3 py-1.5 rounded-full bg-emerald-50 text-xs font-semibold text-emerald-700 border border-emerald-100/70">
-          {squad.members.filter(m => m.checkedIn).length}/{squad.members.length} Checked In
-        </div>
+
+        <InviteCode code={squad.inviteCode} />
       </div>
 
-      {/* Members Grid Layout */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 mt-6">
-        {squad.members.map((member) => (
-          <div 
-            key={member.id} 
-            className={`p-4 rounded-xl border flex flex-col items-center justify-center transition-all duration-200 
-              ${member.checkedIn 
-                ? 'bg-emerald-50/[0.3] border-emerald-100/70 hover:bg-emerald-50/[0.6]' 
-                : 'bg-slate-50/50 border-slate-100 hover:bg-slate-50'
-              }`}
-          >
-            <SquadMember member={member} />
-          </div>
-        ))}
-      </div>
+      {squad.members.length > 0 ? (
+        <ul className="divide-y divide-gray-100">
+          {squad.members.map((member) => (
+            <SquadMember key={member.id} member={member} />
+          ))}
+        </ul>
+      ) : (
+        <EmptyState
+          icon={UserPlus}
+          title="It's just you for now"
+          description="Share the invite code above and bring someone along. It's easier with company."
+        />
+      )}
 
-      {/* Action/Nudge Footer Banner */}
       {memberToNudge && (
-        <div className="mt-6 pt-5 border-t border-emerald-50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <p className="text-sm text-slate-500 font-medium">
-            Keep the momentum going! Someone hasn't checked in today.
+        <div className="flex flex-col gap-3 rounded-b-2xl border-t border-gray-100 bg-green-50/50 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <p className="text-sm text-gray-600">
+            <span className="font-semibold text-gray-900">{memberToNudge.name}</span> hasn't checked in yet. A quick
+            nudge can help.
           </p>
-          <div className="w-full sm:w-auto">
-            <NudgeButton memberName={memberToNudge.name} onClick={() => {}} />
-          </div>
+          <NudgeButton memberName={memberToNudge.name} onClick={() => {}} />
         </div>
       )}
-    </div>
+    </Panel>
   );
 }
