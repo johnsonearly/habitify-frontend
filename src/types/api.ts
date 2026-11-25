@@ -33,3 +33,10 @@ export interface ApiError {
 
   timestamp: string;
 }
+
+/** Mirrors com.johnson.habit.response.SuccessResponse<T>. Most endpoints return this. */
+export interface SuccessResponse<T> {
+  statusCode: number;
+  message: string;
+  data: T;
+}

@@ -1,8 +1,11 @@
 import axios from "axios";
 import { useAuthStore } from "../store/useAuthStore";
+import { ENDPOINTS } from "./endpoints";
+
+const BASE_URL = (import.meta.env.VITE_API_BASE_URL as string) || "http://localhost:8080";
 
 const api = axios.create({
-  baseURL: (import.meta.env.VITE_API_BASE_URL as string) || "http://localhost:8080/",
+  baseURL: BASE_URL,
   withCredentials: true, // MANDATORY: Forces the browser to send the HttpOnly refresh cookie
   headers: {
     "Content-Type": "application/json",
@@ -35,9 +38,9 @@ api.interceptors.response.use(
         console.log("[Axios Interceptor] Access token expired. Attempting silent refresh...");
         
         // Call the refresh endpoint. The browser automatically appends the refresh_token cookie.
-        const response = await axios.post<{ accessToken: string }>(
-          "http://localhost:8080/v1/auth/refresh",
-          {},
+        // Backend contract (AuthController): GET /auth/refresh
+        const response = await axios.get<{ accessToken: string }>(
+          `${BASE_URL}${ENDPOINTS.auth.refresh}`,
           { withCredentials: true }
         );
 
@@ -52,14 +55,15 @@ api.interceptors.response.use(
 
         // Re-run the original API call seamlessly
         return api(originalRequest);
-      } catch (refreshError) {
+      } catch {
         console.error("[Axios Interceptor] Refresh token expired or invalid. Evicting user session.");
         
         // Both tokens are dead. Wipe frontend storage completely and log out.
         localStorage.removeItem("access_token");
         useAuthStore.getState().clearAuth(); 
         
-        return Promise.reject(refreshError);
+        // Surface the original 401 (not the refresh failure) so callers see "unauthenticated".
+        return Promise.reject(error);
       }
     }
 

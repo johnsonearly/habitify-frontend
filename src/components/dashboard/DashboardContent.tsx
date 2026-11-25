@@ -4,23 +4,25 @@ import HabitSection from "./HabitSection";
 import Leaderboard from "./Leaderboard";
 import SquadActivity from "./SquadActivity";
 import PageHeader from "./ui/PageHeader";
-import Streak from "./ui/Streak";
 import { formatDashboardDate, getGreeting } from "../../utils/date";
+import type { ApiError } from "../../api/errors";
 import type {
-  DashboardStats,
-  Habit,
+  HabitDTO,
   LeaderboardMember,
   SquadActivity as SquadActivityType,
-  User,
+  UserProfileDTO,
 } from "../../types";
 
 interface Props {
-  user: User | null;
-  stats: DashboardStats;
-  habits: Habit[];
+  user: UserProfileDTO | null;
+  habits: HabitDTO[];
+  habitsLoading: boolean;
+  habitsError: ApiError | null;
+  refetchHabits: () => void;
   leaderboard: LeaderboardMember[];
   activities: SquadActivityType[];
-  onCheckIn: (id: string) => void;
+  onCheckIn: (id: string) => Promise<boolean>;
+  checkingInId: string | null;
 }
 
 const todayMessage = (done: number, total: number) => {
@@ -30,44 +32,67 @@ const todayMessage = (done: number, total: number) => {
   return `${done} down, ${total - done} to go.`;
 };
 
-export default function DashboardContent({ user, stats, habits, leaderboard, activities, onCheckIn }: Props) {
-  const [selectedHabitId, setSelectedHabitId] = useState<string>(habits[0]?.id || "");
-
-  if (!user) {
-    return <p className="text-base text-gray-600">Getting your day ready...</p>;
-  }
+export default function DashboardContent({
+  user,
+  habits,
+  habitsLoading,
+  habitsError,
+  refetchHabits,
+  leaderboard,
+  activities,
+  onCheckIn,
+  checkingInId,
+}: Props) {
+  const [chosenHabitId, setChosenHabitId] = useState("");
+  const selectedHabitId = chosenHabitId || habits[0]?.habitId || "";
+  const firstName = user?.name?.trim().split(" ")[0];
+  const done = habits.filter((habit) => habit.completedToday).length;
 
   return (
     <div className="space-y-12">
       <PageHeader
         eyebrow={formatDashboardDate()}
-        title={`${getGreeting()}, ${user.name}`}
-        subtitle={todayMessage(
-          habits.filter((habit) => habit.completedToday).length,
-          habits.length,
-        )}
+        title={firstName ? `${getGreeting()}, ${firstName}` : getGreeting()}
+        subtitle={habitsLoading ? "Getting your day ready..." : habitsError ? "" : todayMessage(done, habits.length)}
         action={
-          <p className="flex items-center gap-3 text-sm text-gray-600">
-            <Streak days={user.streak} label />
-            <span className="text-gray-300" aria-hidden="true">
-              |
-            </span>
-            <span>
-              <span className="font-semibold text-gray-900">{stats.totalPoints.toLocaleString()}</span> points
-            </span>
-          </p>
+          user && (
+            <p className="flex items-center gap-3 text-sm text-gray-600">
+              <span>
+                Level <span className="font-semibold text-gray-900">{user.level}</span>
+              </span>
+              <span className="text-gray-300" aria-hidden="true">
+                |
+              </span>
+              <span>
+                <span className="font-semibold text-gray-900">{user.xp.toLocaleString()}</span> XP
+              </span>
+              <span className="text-gray-300" aria-hidden="true">
+                |
+              </span>
+              <span>
+                <span className="font-semibold text-gray-900">{user.totalPoints.toLocaleString()}</span> points
+              </span>
+            </p>
+          )
         }
       />
 
-      <HabitSection habits={habits} onCheckIn={onCheckIn} />
+      <HabitSection
+        habits={habits}
+        isLoading={habitsLoading}
+        error={habitsError}
+        onRetry={refetchHabits}
+        onCheckIn={onCheckIn}
+        checkingInId={checkingInId}
+      />
 
       <div className="grid gap-12 lg:grid-cols-5">
         <div className="lg:col-span-3">
           <SquadActivity
             activities={activities}
-            habits={habits}
+            habits={habits.map((habit) => ({ id: habit.habitId, title: habit.title || habit.milestoneTitle || "Your habit" }))}
             selectedHabitId={selectedHabitId}
-            onHabitChange={setSelectedHabitId}
+            onHabitChange={setChosenHabitId}
           />
         </div>
 

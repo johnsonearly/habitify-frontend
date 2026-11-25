@@ -16,19 +16,6 @@ export const HABIT_FREQUENCY = {
 export type HabitFrequency =
   (typeof HABIT_FREQUENCY)[keyof typeof HABIT_FREQUENCY];
 
-export interface Habit {
-  id: string;
-  title: string;
-  category: string;        // Learning
-  phase: number;           // Phase 1
-  target: string;          // 5 pages/day
-  currentDay: number;      // 14
-  totalDays: number;       // 90
-  streak: number;
-  completedToday: boolean;
-  
-}
-
 export interface CreateHabitRequest {
   title: string;
   description: string;
@@ -48,23 +35,28 @@ export interface Milestone {
   phase: number;
 }
 
+/** Mirrors com.johnson.habit.dto.HabitDTO (GET /api/v1/habit/my-active-habit). */
 export interface HabitDTO {
-  description: string;
-  title: string;
+  /**
+   * NOT returned by the backend yet: HabitDTO has no id field, but check-in needs the habit UUID.
+   * Backend must add it (see docs/API_INTEGRATION_GUIDE.md, "Backend changes needed").
+   */
+  habitId: string;
+  /** Backend does not populate this yet (parseHabit never sets it), so it can be null. */
+  title: string | null;
+  description: string | null;
+  /** Current phase number, sent as a string (e.g. "0"). */
   phase: string;
+  /** Target days, sent as a string. */
   target: string;
+  /** Current streak. */
   streak: number;
-  groupId: string;
   completedToday: boolean;
+  /** Backend default is 90 (not derived from the habit). */
   totalDays: number;
-  milestoneTitle: string;
-  milestones: Milestone[];
-}
-
-export interface SuccessResponse<T> {
-  statusCode: number;
-  message: string;
-  data: T;
+  groupId: string | null;
+  milestoneTitle: string | null;
+  milestones: Milestone[] | null;
 }
 
 export interface GoalProfileDTO {

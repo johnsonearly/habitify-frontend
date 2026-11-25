@@ -1,4 +1,4 @@
-import type { Habit } from "./habit";
+import type { HabitDTO } from "./habit";
 import type { LeaderboardMember, SquadActivity } from "./squad";
 
 export interface DashboardStats {
@@ -14,7 +14,7 @@ export interface DashboardData {
 
   stats: DashboardStats;
 
-  todaysHabits: Habit[];
+  todaysHabits: HabitDTO[];
 
   squadActivities: SquadActivity[];
 

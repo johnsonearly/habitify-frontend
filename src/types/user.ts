@@ -1,17 +1,9 @@
-export interface User {
-  id: string;
+/** Mirrors com.johnson.habit.dto.UserProfileDTO (GET /api/v1/user/profile). */
+export interface UserProfileDTO {
   name: string;
-  email: string;
-
-  avatar?: string;
-  bio?: string;
-
+  level: number;
   totalPoints: number;
-  totalHabits: number;
-  streak: number;
-
-  createdAt?: string;
-  updatedAt?: string;
+  xp: number;
 }
 
 export interface UpdateProfileRequest {
