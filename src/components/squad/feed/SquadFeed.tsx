@@ -1,40 +1,21 @@
-import { MessageCircleHeart } from "lucide-react";
+import SquadActivityItem from "./SquadActivityItem";
+import { cheerSession } from "../../../api/services/squads.service";
+import { useSquadActions } from "../../../hooks/useSquads";
+import type { SquadActivity } from "../../../types";
 
-import SquadActivityItem from "../../dashboard/SquadActivityItem";
-import EmptyState from "../../dashboard/ui/EmptyState";
-import SectionHeading from "../../dashboard/ui/SectionHeading";
-import type { FeedActivity } from "../../../types";
-
-interface Props {
-  activities: FeedActivity[];
-}
-
-export default function SquadFeed({ activities }: Props) {
+/** Sessions completed in the last week, from members who share theirs. */
+export default function SquadFeed({ squadId, activities }: { squadId: string; activities: SquadActivity[] }) {
+  const { run, isPending } = useSquadActions();
   return (
-    <section>
-      <SectionHeading title="Recent activity" />
-
-      {activities.length > 0 ? (
-        <ul className="divide-y divide-gray-200/70">
-          {activities.map((activity) => (
-            <SquadActivityItem
-              key={activity.id}
-              initials={activity.initials}
-              name={activity.memberName}
-              isCurrentUser={activity.memberName === "You"}
-              action={activity.title}
-              detail={activity.subtitle || undefined}
-              time={activity.time}
-            />
-          ))}
-        </ul>
-      ) : (
-        <EmptyState
-          icon={MessageCircleHeart}
-          title="Nothing to report yet"
-          description="Check-ins and milestones from your squad will show up here."
+    <ul className="divide-y divide-gray-200/70">
+      {activities.map((activity) => (
+        <SquadActivityItem
+          key={activity.id}
+          activity={activity}
+          disabled={isPending}
+          onCheer={(cheer) => void run(() => cheerSession(squadId, activity.id, cheer))}
         />
-      )}
-    </section>
+      ))}
+    </ul>
   );
 }

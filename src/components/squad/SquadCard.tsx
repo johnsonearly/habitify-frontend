@@ -1,96 +1,84 @@
-import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { UserPlus, Users } from "lucide-react";
+import { useState } from "react";
 
-import HabitSelector from "../habit/HabitSelector";
-import EmptyState from "../dashboard/ui/EmptyState";
 import Panel from "../dashboard/ui/Panel";
-import { buttonClass } from "../dashboard/ui/buttonStyles";
+import Button from "../dashboard/ui/Button";
 import InviteCode from "./InviteCode";
-import NudgeButton from "./NudgeButton";
 import SquadMember from "./SquadMember";
-import type { HabitSquad } from "../../types";
+import SharingOptions from "./SharingOptions";
+import SquadGoal from "./SquadGoal";
+import { leaveSquad, renewInviteCode, setSquadSharing } from "../../api/services/squads.service";
+import { useSquadActions } from "../../hooks/useSquads";
+import type { Squad } from "../../types";
 
-interface Props {
-  squads: HabitSquad[];
-}
-
-const statusLine = (checkedIn: number, total: number) => {
-  if (checkedIn === total) return "Everyone's checked in today.";
-  if (checkedIn === 0) return "No one's checked in yet. Be the first.";
-  return `${checkedIn} of ${total} checked in today.`;
+const statusLine = (squad: Squad) => {
+  const sharing = squad.members.filter((member) => member.sharing);
+  if (squad.members.length === 1) return "It's just you for now.";
+  if (sharing.length === 0) return "Nobody is sharing check-ins at the moment.";
+  const checkedIn = sharing.filter((member) => member.checkedInToday).length;
+  return checkedIn === 0 ? "No check-ins yet today." : `${checkedIn} of ${sharing.length} checked in today.`;
 };
 
-export default function SquadCard({ squads }: Props) {
-  // Default to the first squad until the user picks one (works when data arrives after first render).
-  const [chosenHabit, setSelectedHabit] = useState<string | undefined>();
-  const selectedHabit = chosenHabit ?? squads?.[0]?.habitName;
+const quietButton =
+  "cursor-pointer text-sm font-medium text-gray-500 underline-offset-4 hover:text-gray-900 hover:underline disabled:opacity-50";
 
-  const squad = useMemo(() => {
-    if (!selectedHabit || !squads) return null;
-    return squads.find((s) => s.habitName === selectedHabit) || null;
-  }, [selectedHabit, squads]);
-
-  if (!squad) {
-    return (
-      <Panel>
-        <EmptyState
-          icon={Users}
-          title="Your squad is waiting"
-          description="Tell us your goal and we'll match you with people working towards something similar."
-          action={
-            <Link to="/create-habit" className={buttonClass("primary")}>
-              Find my squad
-            </Link>
-          }
-        />
-      </Panel>
-    );
-  }
-
-  const checkedIn = squad.members.filter((m) => m.checkedIn).length;
-  const memberToNudge = squad.members.find((m) => !m.checkedIn && !m.isCurrentUser);
+export default function SquadCard({ squad }: { squad: Squad }) {
+  const { run, isPending } = useSquadActions();
+  const [confirming, setConfirming] = useState(false);
 
   return (
     <Panel>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-gray-100 px-4 py-5 sm:px-6">
-        <div>
-          <HabitSelector
-            habits={squads.flatMap((s) => (s.habitName ? [s.habitName] : []))}
-            selected={selectedHabit ?? ""}
-            onChange={setSelectedHabit}
-          />
-          {squad.members.length > 0 && (
-            <p className="text-sm text-gray-600">{statusLine(checkedIn, squad.members.length)}</p>
-          )}
+        <div className="min-w-0">
+          <h2 className="text-lg font-bold tracking-tight text-gray-900 [overflow-wrap:anywhere]">{squad.name}</h2>
+          <p className="text-sm text-gray-600">{statusLine(squad)}</p>
         </div>
-
-        <InviteCode code={squad.inviteCode} />
+        {squad.inviteCode && !squad.full && <InviteCode code={squad.inviteCode} />}
       </div>
 
-      {squad.members.length > 0 ? (
-        <ul className="divide-y divide-gray-100">
-          {squad.members.map((member) => (
-            <SquadMember key={member.id} member={member} />
-          ))}
-        </ul>
-      ) : (
-        <EmptyState
-          icon={UserPlus}
-          title="It's just you for now"
-          description="Share the invite code above and bring someone along. It's easier with company."
-        />
-      )}
+      <SquadGoal squad={squad} />
 
-      {memberToNudge && (
-        <div className="flex flex-col gap-3 rounded-b-2xl border-t border-gray-100 bg-green-50/50 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p className="text-sm text-gray-600">
-            <span className="font-semibold text-gray-900">{memberToNudge.name}</span> hasn't checked in yet. A quick
-            nudge can help.
-          </p>
-          <NudgeButton memberName={memberToNudge.name} onClick={() => {}} />
+      <ul className="divide-y divide-gray-100">
+        {squad.members.map((member) => (
+          <SquadMember key={member.id} squadId={squad.id} member={member} canRemove={squad.owner} />
+        ))}
+      </ul>
+
+      <div className="space-y-5 border-t border-gray-100 px-4 py-5 sm:px-6">
+        <SharingOptions
+          sharing={squad.sharing}
+          disabled={isPending}
+          onChange={(sharing) => void run(() => setSquadSharing(squad.id, sharing), "Updated what this squad can see.")}
+        />
+
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+          {confirming ? (
+            <>
+              <Button size="sm" disabled={isPending} onClick={() => run(() => leaveSquad(squad.id), "You've left. Your habit is still yours.")}>
+                Leave squad
+              </Button>
+              <Button size="sm" className="border-transparent" onClick={() => setConfirming(false)}>
+                Stay
+              </Button>
+            </>
+          ) : (
+            <>
+              <button type="button" onClick={() => setConfirming(true)} className={quietButton}>
+                Leave squad
+              </button>
+              {squad.owner && (
+                <button
+                  type="button"
+                  disabled={isPending}
+                  onClick={() => run(() => renewInviteCode(squad.id), "New code ready. The old link no longer works.")}
+                  className={quietButton}
+                >
+                  Replace the invite link
+                </button>
+              )}
+            </>
+          )}
         </div>
-      )}
+      </div>
     </Panel>
   );
 }

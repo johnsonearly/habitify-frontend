@@ -1,8 +1,24 @@
 import DashboardContent from "../../components/dashboard/DashboardContent";
-import { useDashboard } from "../../hooks/useDashboard";
+import { useHabitActions } from "../../hooks/useHabitActions";
+import { useHabits } from "../../hooks/useHabits";
+import { useStats } from "../../hooks/useStats";
+import { useUser } from "../../hooks/useUser";
 
 export default function DashboardPage() {
-  const dashboard = useDashboard();
+  const { user } = useUser();
+  const { habits, isLoading, error, refetch } = useHabits();
+  const { stats } = useStats();
+  const actions = useHabitActions();
 
-  return <DashboardContent {...dashboard} onCheckIn={dashboard.checkIn} />;
+  return (
+    <DashboardContent
+      user={user}
+      stats={stats}
+      habits={habits}
+      habitsLoading={isLoading}
+      habitsError={error}
+      refetchHabits={refetch}
+      actions={actions}
+    />
+  );
 }

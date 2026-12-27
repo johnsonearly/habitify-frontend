@@ -1,21 +1,26 @@
+import { useSearchParams } from "react-router-dom";
+
 import SquadPageContent from "./SquadPageContent";
-import { useSquad } from "../../hooks/useSquad";
+import { useHabits } from "../../hooks/useHabits";
+import { useSquads } from "../../hooks/useSquads";
 
+export default function SquadPage() {
+  const [params] = useSearchParams();
+  const squads = useSquads();
+  const habits = useHabits();
 
-export default function SquadPage(){
-    const{
-        squad,
-        activities,
-        members,
-        leaderboard
-    } = useSquad();
-
-    return (
-       
-        <SquadPageContent squads={squad} activities={activities} member={members} leaderboard={leaderboard}/>
-        
-    )
-
-
-
+  return (
+    <SquadPageContent
+      squads={squads.squads}
+      habits={habits.habits}
+      isLoading={squads.isLoading || habits.isLoading}
+      error={squads.error ?? habits.error}
+      onRetry={() => {
+        void squads.refetch();
+        void habits.refetch();
+      }}
+      initialHabitId={params.get("habit")}
+      initialCode={params.get("code") ?? ""}
+    />
+  );
 }

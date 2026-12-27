@@ -9,8 +9,8 @@ interface Props {
 export default function InviteCode({ code }: Props) {
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(code);
-      toast.success("Copied. Send it to someone who'd join you.");
+      await navigator.clipboard.writeText(`${window.location.origin}/squad?code=${code}`);
+      toast.success("Link copied. Send it to someone who'd join you.");
     } catch {
       toast.error("Couldn't copy. Select the code and copy it manually.");
     }
@@ -22,7 +22,7 @@ export default function InviteCode({ code }: Props) {
         Invite code <span className="ml-1 font-mono text-base font-semibold text-gray-900">{code}</span>
       </p>
       <Button size="sm" onClick={copy}>
-        Copy
+        Copy link
       </Button>
     </div>
   );

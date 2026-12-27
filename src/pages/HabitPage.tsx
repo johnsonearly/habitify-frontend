@@ -1,48 +1,43 @@
-import { useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 
+import CreateHabitFlow from "../components/createhabit/CreateHabitFlow";
 import CreateHabitNavbar from "../components/createhabit/CreateHabitNavbar";
-import GoalChat from "../components/createhabit/GoalChat";
-import type { HabitDTO } from "../types";
-import type { SuccessResponse } from "../types";
-import api from "../api/axios";
+import { useCreateHabit } from "../hooks/useSaveHabit";
+import { useHabits } from "../hooks/useHabits";
+import { clearStarterHabit } from "../utils/starterHabit";
+import type { HabitPlan } from "../types";
 
 const CreateHabitPage = () => {
   const navigate = useNavigate();
-  const inFlight = useRef(false);
+  const { habits } = useHabits();
+  const { create, isSaving, error, clearError } = useCreateHabit();
 
-  // Returns true only when the API call succeeded. The chat keeps the conversation on failure.
-  const handleGenerate = async (goalDescription: string): Promise<boolean> => {
-    if (inFlight.current) return false;
-    inFlight.current = true;
-
+  const handleSave = async (plan: HabitPlan, withStages: boolean) => {
+    let habit;
     try {
-      await api.post<SuccessResponse<HabitDTO>>("/api/v1/habit/generate-habits", {
-        rawGoalDescription: goalDescription,
-      });
-    } catch (error) {
-      console.error("Failed to generate habit:", error);
-      inFlight.current = false;
-      return false;
+      habit = await create({ plan, withStages });
+    } catch {
+      return; // the form shows `error` and keeps everything the user entered
     }
-
-    // Success: straight to the dashboard (no intermediate plan or squad screens).
+    clearStarterHabit();
     toast.success("Your habit is ready.");
-    navigate("/dashboard");
-    return true;
+    // Someone who asked for a squad meets it first.
+    navigate(habit.groupId ? `/squad-match/${habit.groupId}` : "/dashboard");
   };
 
   return (
     <div className="min-h-dvh bg-canvas">
       <CreateHabitNavbar />
 
-      <main className="mx-auto max-w-2xl px-5 py-10 sm:py-16">
-        <h1 className="mb-6 text-2xl font-extrabold tracking-tight text-gray-900 sm:text-3xl">
-          What do you want to achieve?
-        </h1>
-
-        <GoalChat onConfirm={handleGenerate} />
+      <main className="mx-auto max-w-2xl px-5 py-10 sm:py-14">
+        <CreateHabitFlow
+          onSave={handleSave}
+          isSaving={isSaving}
+          error={error}
+          onClearError={clearError}
+          activeHabits={habits.filter((habit) => !habit.paused).length}
+        />
       </main>
     </div>
   );

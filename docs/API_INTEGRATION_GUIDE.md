@@ -18,6 +18,16 @@ Components never call Axios. Services never touch React.
 
 `src/api/axios.ts` has a request interceptor that reads `access_token` from `localStorage` (written by `useAuthStore` on login) and sends `Authorization: Bearer <token>` on every request. Do not add headers in services. On a 401 the interceptor tries one silent refresh, then gives up and clears the session.
 
+### Google sign-in
+
+The button appears once the backend has a Google client id and secret: copy `secrets.properties.example` to `secrets.properties` in the backend folder and follow the notes in it.
+
+1. The browser goes to the backend's `/oauth2/authorization/google`, then to Google, then back to the backend.
+2. The backend sets the refresh cookie and redirects to `/oauth/callback?result=...`. No token is ever in the address.
+3. `GoogleCallbackPage` calls `/auth/refresh` for an access token, as any expired session does.
+
+Accounts are matched on Google's own id. If a password account already uses the same email, the person is asked to sign in with the password and connect Google in Settings, because sign-up emails aren't verified.
+
 ## 3. Where things live
 
 | Thing | File |
@@ -36,12 +46,12 @@ Copy the fields one-to-one, in the same names. Mapping: `String`→`string`, `in
 
 ```ts
 /** Mirrors com.johnson.habit.dto.UserProfileDTO (GET /api/v1/user/profile). */
-export interface UserProfileDTO { name: string; level: number; totalPoints: number; xp: number }
+export interface UserProfileDTO { name: string; level: number; totalPoints: number; xp: number; memberSince: string | null }
 ```
 
-Most endpoints wrap their payload in `SuccessResponse<T>` (`{ statusCode, message, data }`, in `src/types/api.ts`). A few return plain text (check-in). Check the controller's return type first.
+Most endpoints wrap their payload in `SuccessResponse<T>` (`{ statusCode, message, data }`, in `src/types/api.ts`). Check the controller's return type first.
 
-## 5. Adding a GET endpoint (example: squads)
+## 5. Adding a GET endpoint (example)
 
 1. Path, in `endpoints.ts`: `squad: { mine: "/api/v1/squad/mine" }`
 2. Type, in `src/types/squad.ts`: `export interface SquadDTO { ... }`
@@ -58,7 +68,7 @@ Most endpoints wrap their payload in `SuccessResponse<T>` (`{ statusCode, messag
 
 ## 6. Adding a POST endpoint
 
-Same steps, but the service sends a body and the hook uses `useMutation`. Look at `checkInToHabit` (`habits.service.ts`) and `useCheckIn.ts`:
+Same steps, but the service sends a body and the hook uses `useMutation`. Look at `checkInToHabit` (`habits.service.ts`) and `useHabitActions.ts`:
 
 ```ts
 export const joinSquad = async (code: string) => {
@@ -67,7 +77,7 @@ export const joinSquad = async (code: string) => {
 };
 ```
 
-Match the Java parameter exactly. `@RequestBody UUID id` needs the bare JSON string (`JSON.stringify(id)`), while `@RequestBody JoinDTO dto` needs an object. If the backend returns plain text, set `transformResponse: (raw) => raw` and read the text, as check-in does.
+Match the Java parameter exactly: `@RequestBody JoinDTO dto` needs an object with the same field names.
 
 ## 7. Loading, success and error states
 
@@ -82,11 +92,11 @@ Never show raw server text; `toApiError` already hides it. HTTP 200 with `status
 
 ## 8. Refreshing data after a mutation
 
-The backend owns the numbers (streaks, XP, points), so do not update them locally. After the mutation settles, invalidate the queries that changed (`useCheckIn.ts`):
+The backend owns the numbers (streaks, XP, points), so do not update them locally. After the mutation settles, invalidate the queries that changed (`useHabitActions.ts`):
 
 ```ts
 onSettled: () => Promise.all([
-  queryClient.invalidateQueries({ queryKey: queryKeys.habits }),
+  queryClient.invalidateQueries({ queryKey: queryKeys.habitData }),
   queryClient.invalidateQueries({ queryKey: queryKeys.user }),
 ]),
 ```
@@ -95,16 +105,61 @@ React Query refetches them and every component using those hooks updates.
 
 ---
 
-## Backend issues found (need backend changes)
+## Habit rules worth knowing
 
-Checked against `~/Habitify` (the Spring Boot source).
+All of these live in the backend (`HabitCalendar.java`). The frontend only displays the results.
 
-1. **`GET /api/v1/user/me` returns `UserEntity` including the hashed password.** The frontend uses `/profile` (`UserProfileDTO`, which is safe) and never calls `/me`. Remove `/me` or make it return a DTO without `password` (and without `habits`).
-2. **`GET /my-active-habit` has `@PathVariable String username` with no `{username}` in the mapping.** Spring throws `MissingPathVariableException` (HTTP 500) on every call. The token already identifies the user, so delete the parameter. Same bug on `/stats`.
-3. **`HabitDTO` has no habit id.** Check-in needs the UUID, so check-in cannot work from the list. Add `private UUID habitId;` and set it in `parseHabit`. The frontend already expects a `habitId` field.
-4. **`parseHabit` never sets `title`** (the UI falls back to the milestone title), `groupId`, `milestones`, or the longest streak, and `totalDays` is a fixed 90. It also compares `LocalDate.now()` with a `CheckIn` object (`getCheckIns().getLast()`), so `completedToday` is always `false`. Compare `getLast().getCheckInDate().toLocalDate()` instead (and `Habit.checkIns` is an unmapped `@OneToMany`, so check it persists). Also `getMilestones().get(currentPhase)` throws if the phase has no milestone.
-5. **Bearer handling is inconsistent, and `/profile` can't work as written.** `JwtFilter` requires `Bearer `. `HabitController` strips it, but `UserController` passes the raw header to `extractUsername`, which fails to parse, and then calls `username.substring(7)` on the *username*. Strip `Bearer ` in the controller (as the habit one does) and drop the `substring(7)`. The frontend sends `Authorization: Bearer <token>` everywhere.
-6. **Check-in has no ownership check.** It is authenticated (`anyRequest().authenticated()`), but any signed-in user can check in to any habit UUID. Compare `habit.getUser().getUsername()` with the token's username. It also throws a plain `RuntimeException("Habit not found")` (500) rather than a 404. Returning a plain string (not `SuccessResponse`) is handled by the frontend, but the success and duplicate messages are matched by text (`"Check-in successful"`, `"You have already completed"`). Changing that wording breaks detection, so prefer a JSON result.
-7. **Token refresh does not match the frontend.** Backend: `GET /auth/refresh`, reading a cookie named `refresh_token`, but it sets `refreshToken`, with `Secure` (not sent over plain `http://localhost`). The frontend now calls `GET /auth/refresh`, but refresh will keep failing until the cookie name (and `Secure` for local dev) are fixed. Access tokens last 15 minutes, so users will be signed out after that.
-8. **`level` is never updated** (`level = totalPoints / 300` only runs at object creation), so `level` stays 0 after check-ins.
-9. **Secrets in `application.properties`**: a Gemini API key sits in the uncommitted changes (and `SECRET` is hard-coded in `JwtUtil`). Rotate the key and move both to environment variables before committing.
+- **Today** is the user's date. The Axios client sends the browser's zone in `X-Timezone`; dates travel as `YYYY-MM-DD`. Parse them with `parseDay` (`src/utils/date.ts`), never `new Date(iso)`.
+- **Planned** means a scheduled weekday (or a day a session was moved to). Changing the days adds a dated `habit_schedule` row, so past weeks keep the plan they had. No rows means every day.
+- **Progress** is `{ planned, completed, minimum, skipped, rescheduled }`. `completed` is full sessions only and `minimum` is never added to it. Moved sessions, rest days and paused days aren't in `planned`. What is left over is "no record", never shown as skipped. Today is only counted once something is recorded.
+- **The small version** (`minimumAction`) is stored as `MINIMUM`. It neither breaks nor adds to a streak, and can be upgraded to a full session the same day. Checking in twice answers 409.
+- **Insights** come worded and labelled by the backend: `FACT` is what was recorded, `PATTERN` may be chance. Never compute one in React.
+- **Reminders** need a habit with `plannedAt` and `reminderMinutesBefore`. The scheduler runs every minute, in the user's time zone.
+- **Streaks** count planned days in a row. Rest days and moved sessions don't break them.
+- **Stages** advance with completed sessions, not elapsed days.
+
+| Endpoint | Purpose |
+| --- | --- |
+| `POST /api/v1/habit/create-habit` | Create from a `HabitPlan` |
+| `POST /api/v1/habit/generate-habits` | `{ rawGoalDescription, plan }`: same, plus four drafted stages |
+| `PUT /api/v1/habit/update-habit/{id}` | Save a changed plan |
+| `PUT /api/v1/habit/{id}/archive` | Stop a habit, keeping its history |
+| `GET /api/v1/habit/my-active-habit`, `/get-habit/{id}`, `/{id}/progress`, `/stats` | Reading |
+| `POST /api/v1/habit/check-in` | `{ habitId, minimum }`, 409 if already done today |
+| `POST /api/v1/habit/{id}/skip` | `{ date, reason? }`, today or the last 7 days |
+| `POST /api/v1/habit/{id}/reschedule` | `{ date, to, reason? }`, `to` must be in `rescheduleOptions` |
+| `PUT /api/v1/habit/{id}/pause`, `/resume` | Paused days aren't planned |
+| `DELETE /api/v1/habit/{id}` | Erase a habit and its history |
+| `GET, PUT /api/v1/habit/weekly-review` | `?week=` a Monday; save `{ weekStart, focus, squadFeeling }` |
+| `GET /api/v1/group/mine` | The user's squads. Titles and check-ins are null unless their owner shares them |
+| `POST /api/v1/group/join` | `{ habitId, mode: MATCH \| INVITE \| CODE, inviteCode?, name?, sharing }` |
+| `PUT /api/v1/group/{id}/sharing` | `{ shareTitle, shareProgress, shareMilestones }` |
+| `PUT /api/v1/group/{id}/goal` | `{ intention, target }`; in invite-only squads only the owner, in matched squads a number only |
+| `PUT /api/v1/group/{id}/cheer` | `{ activityId, cheer }`, null takes it back |
+| `POST /api/v1/group/{id}/invite-code` | New code, owner only |
+| `DELETE /api/v1/group/{id}/membership`, `/members/{memberId}` | Leave; remove someone (owner only) |
+| `POST /api/v1/group/{id}/members/{memberId}/block`, `/report` | Reporting (`{ reason }`) also blocks |
+| `GET /api/v1/notifications`, `PUT /read` | `{ unread, items }`; mark all read |
+| `GET, PUT /api/v1/notifications/preferences` | Categories, quiet hours, review day and time |
+| `POST, DELETE /api/v1/notifications/push-subscriptions`, `POST .../test` | This browser, by `endpoint`; the test answers whether its push service accepted the message |
+| `GET /auth/providers` | `{ google }`: whether to show the Google button |
+| `POST /api/v1/user/google/connect` | Call right before `/oauth2/authorization/google` to connect Google to the signed-in account |
+| `POST /api/v1/user/events` | `{ type, subjectId }`, see `docs/METRICS.md` in the backend |
+
+Errors use the same envelope with a matching HTTP status: 400 invalid, 401, 404 (also for other people's habits and squads), 409 conflict.
+
+## Still open in the backend
+
+1. **Secrets**: the Gemini key in `application.properties` and `SECRET` in `JwtUtil` should move to environment variables before anything is committed or deployed.
+2. **`POST /api/v1/create-milestone`** can't work: the body has no way to name the habit. Nothing calls it.
+3. **Schema changes**: Flyway runs first (`db/migration`), then `ddl-auto=update` adds new tables and columns. Before production, write the whole schema as migrations and switch to `ddl-auto=validate`. New columns on existing tables must be nullable, and a new value for a stored enum needs a migration that drops the old check constraint.
+
+## Browser notifications
+
+They work without setup: the server makes a key pair on its first start and keeps it in the `push_keys` table. Browsers are tied to that pair, so don't delete the row.
+
+- To use your own pair (`npx web-push generate-vapid-keys`), set `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`. After a change, each browser reconnects when its owner opens Settings.
+- Before going live, set `VAPID_SUBJECT` to `mailto:` an address you read.
+- Browsers only allow pop-ups over HTTPS or on `localhost`.
+
+`push_state = SENT` means the browser's push service accepted the message, not that someone saw it.

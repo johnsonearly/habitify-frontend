@@ -1,15 +1,20 @@
-import { createBrowserRouter, Outlet } from "react-router-dom";
+import { createBrowserRouter, Navigate, Outlet } from "react-router-dom";
 import { useState, useEffect } from "react";
 import HomePage from "../pages/HomePage";
 import GetStartedPage from "../pages/GetStartedSection";
 import SignInPage from "../pages/SignInPage";
+import GoogleCallbackPage from "../pages/GoogleCallbackPage";
 import PageLoader from "../components/PageLoader"
 import DashboardPage from "../pages/Dashboard/DashboardPage";
+import EditHabitPage from "../pages/Habits/EditHabitPage";
+import HabitDetailPage from "../pages/Habits/HabitDetailPage";
 import HabitPage from "../pages/Habits/HabitPage";
 import SquadMatchPage from "../pages/SquadMatchPage";
 import DashboardLayout from "../layout/DashboardLayout";
 import SquadPage from "../pages/Squad/SquadPage";
 import ProfilePage from "../pages/Profile/ProfilePage";
+import NotificationsPage from "../pages/Notifications/NotificationsPage";
+import WeeklyReviewPage from "../pages/Review/WeeklyReviewPage";
 import SettingsPage from "../pages/Settings/SettingsPage";
 import CreateHabitPage from "../pages/HabitPage";
 
@@ -71,6 +76,10 @@ export const router = createBrowserRouter([
         element: <SignInPage />,
       },
       {
+        path: "oauth/callback",
+        element: <GoogleCallbackPage />,
+      },
+      {
         path: "create-habit",
         element: <CreateHabitPage/>
 
@@ -94,6 +103,14 @@ export const router = createBrowserRouter([
             path: "habits",
             element: <HabitPage />,
           },
+          {
+            path: "habits/:habitId",
+            element: <HabitDetailPage />,
+          },
+          {
+            path: "habits/:habitId/edit",
+            element: <EditHabitPage />,
+          },
            {
             path: "squad",
             element: <SquadPage />,
@@ -101,12 +118,21 @@ export const router = createBrowserRouter([
 
           {
             path: "group",
-            element: <SquadMatchPage />,
+            element: <Navigate to="/squad" replace />,
           },
 
           {
             path: "profile",
             element: <ProfilePage />,
+          },
+
+          {
+            path: "review",
+            element: <WeeklyReviewPage />,
+          },
+          {
+            path: "notifications",
+            element: <NotificationsPage />,
           },
 
           {

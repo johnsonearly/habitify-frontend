@@ -1,76 +1,17 @@
-import { useState, useRef } from "react";
+import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import type { Variants } from "framer-motion";
-import {
-  BookOpen,
-  Dumbbell,
-  Sparkles,
-  PenTool,
-  Code2,
-  PiggyBank,
-  Languages,
-  CheckCircle2,
-  ArrowRight,
-  Check,
-} from "lucide-react";
+import { ArrowRight, BookOpen, Check, Dumbbell, GraduationCap, Languages, Sparkles } from "lucide-react";
+
+import TransitionLink from "../layout/TransitionLink";
+import { chooseStarterHabit } from "../utils/starterHabit";
+import { isSignedIn } from "../utils/session";
 
 const goals = [
-  {
-    id: "read",
-    icon: BookOpen,
-    title: "Read every day",
-    tagline: "30 mins before bed",
-    category: "Mindset",
-  },
-  {
-    id: "exercise",
-    icon: Dumbbell,
-    title: "Exercise consistently",
-    tagline: "Movement over intensity",
-    category: "Health",
-  },
-  {
-    id: "meditate",
-    icon: Sparkles,
-    title: "Meditate daily",
-    tagline: "10 mins of quiet focus",
-    category: "Mindset",
-  },
-  {
-    id: "journal",
-    icon: PenTool,
-    title: "Journal every morning",
-    tagline: "Clear mental clutter",
-    category: "Mindset",
-  },
-  {
-    id: "code",
-    icon: Code2,
-    title: "Learn a new skill",
-    tagline: "1 hour dedicated code/craft",
-    category: "Career",
-  },
-  {
-    id: "save",
-    icon: PiggyBank,
-    title: "Save money",
-    tagline: "Automate daily micro-habits",
-    category: "Finance",
-  },
-  {
-    id: "language",
-    icon: Languages,
-    title: "Learn a language",
-    tagline: "Daily practice over perfection",
-    category: "Growth",
-  },
-  {
-    id: "habits",
-    icon: CheckCircle2,
-    title: "Build better habits",
-    tagline: "Small wins compounding daily",
-    category: "Growth",
-  },
+  { id: "read", icon: BookOpen, title: "Read", tagline: "A few pages before bed", category: "Mind" },
+  { id: "exercise", icon: Dumbbell, title: "Exercise", tagline: "Something you'd do again tomorrow", category: "Health" },
+  { id: "study", icon: GraduationCap, title: "Study", tagline: "One topic at a time", category: "Learning" },
+  { id: "language", icon: Languages, title: "Practise a language", tagline: "Ten minutes is plenty", category: "Learning" },
 ];
 
 const containerVariants: Variants = {
@@ -97,14 +38,13 @@ const cardVariants: Variants = {
 };
 
 const GoalsSection = () => {
-  const [selectedGoalId, setSelectedGoalId] = useState<string>("exercise");
-  const targetRef = useRef<HTMLDivElement>(null);
+  const [selectedGoalId, setSelectedGoalId] = useState<string>("read");
 
   const currentGoal =
-    goals.find((g) => g.id === selectedGoalId) || goals[1];
+    goals.find((g) => g.id === selectedGoalId) || goals[0];
 
   return (
-    <section ref={targetRef} className="relative overflow-hidden bg-white py-20 md:py-28">
+    <section className="relative overflow-hidden bg-white py-20 md:py-28">
       {/* Background Ambient Glow */}
       <div className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[500px] w-[500px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-green-100/50 blur-3xl" />
 
@@ -119,15 +59,15 @@ const GoalsSection = () => {
         >
           <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-green-100 px-4 py-1.5 text-xs font-semibold text-green-700">
             <Sparkles className="h-3.5 w-3.5" />
-            <span>Built for Every Goal That Matters</span>
+            <span>Start small</span>
           </div>
 
           <h2 className="text-3xl font-extrabold tracking-tight text-gray-900 sm:text-5xl">
-            Whatever your goal, consistency wins.
+            What would you like to start with?
           </h2>
 
           <p className="mt-4 text-base text-gray-600 sm:text-lg">
-            Select a target habit below to get started.
+            Pick one. You can change it, or write your own, in the next step.
           </p>
         </motion.div>
 
@@ -144,12 +84,14 @@ const GoalsSection = () => {
             const isSelected = selectedGoalId === goal.id;
 
             return (
-              <motion.div
+              <motion.button
+                type="button"
+                aria-pressed={isSelected}
                 key={goal.id}
                 variants={cardVariants}
                 onClick={() => setSelectedGoalId(goal.id)}
                 whileHover={{ y: -4 }}
-                className={`group relative cursor-pointer flex flex-col justify-between rounded-3xl border p-6 transition-all duration-200 ${
+                className={`group relative flex cursor-pointer text-left flex-col justify-between rounded-3xl border p-6 transition-all duration-200 ${
                   isSelected
                     ? "border-green-600 bg-green-50/40 ring-2 ring-green-600/20 shadow-lg shadow-green-600/10"
                     : "border-gray-100 bg-white hover:border-green-300 hover:shadow-xl hover:shadow-green-600/5"
@@ -192,7 +134,7 @@ const GoalsSection = () => {
                     {goal.tagline}
                   </p>
                 </div>
-              </motion.div>
+              </motion.button>
             );
           })}
         </motion.div>
@@ -219,22 +161,22 @@ const GoalsSection = () => {
                 </div>
                 <div>
                   <span className="text-xs font-semibold text-green-700">
-                    Selected Goal
+                    Your first habit
                   </span>
-                  <h4 className="text-xl font-bold text-gray-900 sm:text-2xl">
+                  <h3 className="text-xl font-bold text-gray-900 sm:text-2xl">
                     {currentGoal.title}
-                  </h4>
+                  </h3>
                 </div>
               </div>
 
-              <motion.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-green-600 px-8 text-sm font-semibold text-white shadow-lg shadow-green-600/25 transition-colors hover:bg-green-700 sm:w-auto"
+              <TransitionLink
+                to={isSignedIn() ? "/create-habit" : "/get-started"}
+                onClickCapture={() => chooseStarterHabit(currentGoal.title)}
+                className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-green-600 px-8 text-sm font-semibold text-white shadow-lg shadow-green-600/25 transition hover:bg-green-700 active:scale-[0.98] sm:w-auto"
               >
-                <span>Join a Squad for {currentGoal.title}</span>
+                <span>Plan this habit</span>
                 <ArrowRight className="h-4 w-4" />
-              </motion.button>
+              </TransitionLink>
             </motion.div>
           </AnimatePresence>
         </motion.div>

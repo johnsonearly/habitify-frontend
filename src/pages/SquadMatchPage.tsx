@@ -7,8 +7,14 @@ import SquadMemberCard from "../components/grouppage/SquadMemberCard";
 import WhatNextCard from "../components/grouppage/WhatNextCard";
 import TransitionLink from "../layout/TransitionLink";
 
-import api from "../api/axios";
-import type { GroupTableDTO, SuccessResponse } from "../types";
+import { getGroup } from "../api/services/squads.service";
+import type { GroupTableDTO } from "../types";
+
+/** `others` leaves out the person reading. */
+const describeMatch = (others: number) => {
+  if (others < 1) return "You're the first one here. Others with similar goals can join you.";
+  return `We matched you with ${others} ${others === 1 ? "other person" : "other people"} working toward similar goals.`;
+};
 
 const SquadMatchPage = () => {
   const { groupId } = useParams<{ groupId: string }>();
@@ -44,11 +50,7 @@ const SquadMatchPage = () => {
         setLoading(true);
         setError("");
 
-        const response = await api.get<SuccessResponse<GroupTableDTO>>(
-          `/api/v1/group/${groupId}`
-        );
-
-        setGroup(response.data.data);
+        setGroup(await getGroup(groupId));
       } catch (error) {
         console.error("Failed to load group:", error);
         setError("Failed to load your squad.");
@@ -80,11 +82,9 @@ const SquadMatchPage = () => {
 
             <p className="mt-4 max-w-2xl text-lg leading-8 text-gray-600">
               {group
-                ? `We matched you with ${group.groupMembers.length} ${
-                    group.groupMembers.length === 1 ? "person" : "people"
-                  } working toward similar goals.`
+                ? describeMatch(group.groupMembers.length - 1)
                 : "We're finding people working toward similar goals."}{" "}
-              You will keep each other consistent every single day.
+              You can share as much or as little as you like.
             </p>
           </div>
 
@@ -122,9 +122,9 @@ const SquadMatchPage = () => {
                 {/* Members */}
                 <div className="space-y-5">
                   {group.groupMembers.length > 0 ? (
-                    group.groupMembers.map((member) => (
+                    group.groupMembers.map((member, index) => (
                       <SquadMemberCard
-                        key={member.name}
+                        key={index} // names can repeat, and the list never reorders
                         initials={member.initials}
                         name={member.name}
                         description={member.description}
@@ -140,14 +140,9 @@ const SquadMatchPage = () => {
                 {/* Continue */}
                 <TransitionLink
                   to="/dashboard"
-                  className="inline-block"
+                  className="mt-8 inline-flex h-14 items-center rounded-2xl bg-green-600 px-8 font-semibold text-white transition hover:bg-green-700"
                 >
-                  <button
-                    type="button"
-                    className="mt-8 h-14 cursor-pointer rounded-2xl bg-green-600 px-8 font-semibold text-white transition hover:bg-green-700"
-                  >
-                    Go to Dashboard
-                  </button>
+                  Go to Dashboard
                 </TransitionLink>
               </>
             )}
@@ -164,24 +159,24 @@ const SquadMatchPage = () => {
               </h2>
 
               <p className="mt-2 text-gray-600">
-                Here’s how your accountability journey begins.
+                What to expect from here.
               </p>
             </div>
 
             <div className="space-y-5">
               <WhatNextCard
-                title="Check in daily"
-                description="Log your progress every day. Your squad can see if you showed up."
+                title="Check in when you're done"
+                description="Your squad sees only what you chose to share. You can change that on the squad page."
               />
 
               <WhatNextCard
-                title="Build your streak"
-                description="Every day you check in your streak grows. Miss two days and your squad gets a nudge."
+                title="Miss a day? Carry on"
+                description="You can move a session, do the small version, or simply pick it up next time."
               />
 
               <WhatNextCard
                 title="Unlock milestones"
-                description="Complete phases, earn badges, and level up as your habit gets stronger."
+                description="If you chose to build up gradually, the next stage opens as you complete sessions."
               />
             </div>
 

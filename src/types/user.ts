@@ -4,19 +4,6 @@ export interface UserProfileDTO {
   level: number;
   totalPoints: number;
   xp: number;
-}
-
-export interface UpdateProfileRequest {
-  firstName: string;
-  lastName: string;
-  username: string;
-  bio?: string;
-  phoneNumber?: string;
-}
-
-export interface UserStats {
-  totalHabits: number;
-  completedToday: number;
-  totalPoints: number;
-  longestStreak: number;
+  memberSince: string | null;
+  googleConnected: boolean;
 }

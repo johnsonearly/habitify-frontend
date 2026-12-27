@@ -1,12 +1,12 @@
 import { useRef } from "react";
-import { motion, useScroll, useTransform } from "framer-motion";
+import { MotionConfig, motion, useScroll, useTransform } from "framer-motion";
 
 import Navbar from "../components/Navbar";
 import HeroSection from "../components/HeroSection";
 import ProblemSection from "../components/ProblemSection";
 import BenefitsSection from "../components/BenefitsSection";
 import GoalsSection from "../components/GoalSection";
-import NewsletterSection from "../components/NewsLetterSection";
+import StartSection from "../components/StartSection";
 import Footer from "../components/FooterSection";
 
 const HomePage = () => {
@@ -22,7 +22,8 @@ const HomePage = () => {
   const auraScale = useTransform(scrollYProgress, [0, 0.5, 1], [0.8, 1.2, 0.9]);
 
   return (
-    // overflow-x-clip prevents horizontal scrolling without breaking vertical sticky!
+    <MotionConfig reducedMotion="user">
+    {/* overflow-x-clip prevents horizontal scrolling without breaking vertical sticky! */}
     <div ref={containerRef} className="relative w-full max-w-full overflow-x-clip bg-white text-gray-900">
       
       {/* Top Scroll Progress Bar */}
@@ -81,12 +82,13 @@ const HomePage = () => {
           transition={{ duration: 0.5, ease: "easeOut" }}
           className="w-full"
         >
-          <NewsletterSection />
+          <StartSection />
         </motion.div>
       </main>
 
       <Footer />
     </div>
+    </MotionConfig>
   );
 };
 

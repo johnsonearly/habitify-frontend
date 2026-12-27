@@ -1,16 +1,17 @@
 import { useEffect, useState } from "react";
 import { NavLink } from "react-router-dom";
-import { LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Bell, LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 
 import { navItems } from "./navItems";
 
 interface Props {
   onSignOut: () => void;
+  unread: number;
 }
 
 const COLLAPSE_QUERY = "(max-width: 1023px)";
 
-export default function Sidebar({ onSignOut }: Props) {
+export default function Sidebar({ onSignOut, unread }: Props) {
   // Collapsed by default on tablet widths, expanded on desktop. Users can still toggle it.
   const [collapsed, setCollapsed] = useState(() => window.matchMedia(COLLAPSE_QUERY).matches);
 
@@ -77,6 +78,23 @@ export default function Sidebar({ onSignOut }: Props) {
       </nav>
 
       <div className="space-y-1 border-t border-gray-100 px-3 py-3">
+        <NavLink
+          to="/notifications"
+          title={collapsed ? "Notifications" : undefined}
+          aria-label={unread > 0 ? `Notifications, ${unread} new` : "Notifications"}
+          className={({ isActive }) =>
+            `${itemClass} ${isActive ? "bg-green-100 font-semibold text-green-700" : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"}`
+          }
+        >
+          <span className="relative">
+            <Bell size={18} />
+            {collapsed && unread > 0 && <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-green-600" />}
+          </span>
+          {!collapsed && <span className="flex-1">Notifications</span>}
+          {!collapsed && unread > 0 && (
+            <span className="rounded-full bg-green-600 px-2 text-xs font-semibold leading-5 text-white">{unread}</span>
+          )}
+        </NavLink>
         {collapsed && (
           <button
             type="button"

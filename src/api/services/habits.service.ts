@@ -1,32 +1,105 @@
 import api from "../axios";
-import { ApiError } from "../errors";
 import { ENDPOINTS } from "../endpoints";
 import { unwrap } from "../unwrap";
-import type { HabitDTO, SuccessResponse } from "../../types";
+import type {
+  DashboardStats,
+  HabitDTO,
+  HabitPlan,
+  HabitProgressDTO,
+  MissReason,
+  SuccessResponse,
+  WeeklyReflection,
+  WeeklyReview,
+} from "../../types";
 
-/** GET /api/v1/habit/my-active-habit: the signed-in user's habits (an empty list is a valid answer). */
+/** The signed-in user's active habits (an empty list is a valid answer). */
 export const getActiveHabits = async (): Promise<HabitDTO[]> => {
   const response = await api.get<SuccessResponse<HabitDTO[]>>(ENDPOINTS.habit.myActive);
   return unwrap(response.data);
 };
 
-export type CheckInResult = "checked-in" | "already-done";
+/** Totals across all of the user's habits. */
+export const getStats = async (): Promise<DashboardStats> => {
+  const response = await api.get<SuccessResponse<DashboardStats>>(ENDPOINTS.habit.stats);
+  return unwrap(response.data);
+};
+
+export const getHabitProgress = async (habitId: string): Promise<HabitProgressDTO> => {
+  const response = await api.get<SuccessResponse<HabitProgressDTO>>(ENDPOINTS.habit.progress(habitId));
+  return unwrap(response.data);
+};
+
+export const createHabit = async (plan: HabitPlan): Promise<HabitDTO> => {
+  const response = await api.post<SuccessResponse<HabitDTO>>(ENDPOINTS.habit.create, plan);
+  return unwrap(response.data);
+};
+
+/** Same plan, plus four stages drafted by the backend that build up to it. Slower than createHabit. */
+export const createHabitWithStages = async (goal: string, plan: HabitPlan): Promise<HabitDTO> => {
+  const response = await api.post<SuccessResponse<HabitDTO>>(ENDPOINTS.habit.generate, {
+    rawGoalDescription: goal,
+    plan,
+  });
+  return unwrap(response.data);
+};
+
+export const updateHabit = async (habitId: string, plan: HabitPlan): Promise<HabitDTO> => {
+  const response = await api.put<SuccessResponse<HabitDTO>>(ENDPOINTS.habit.update(habitId), plan);
+  return unwrap(response.data);
+};
+
+export const archiveHabit = async (habitId: string): Promise<HabitDTO> => {
+  const response = await api.put<SuccessResponse<HabitDTO>>(ENDPOINTS.habit.archive(habitId));
+  return unwrap(response.data);
+};
+
+export const deleteHabit = async (habitId: string): Promise<void> => {
+  await api.delete(ENDPOINTS.habit.byId(habitId));
+};
+
+export const pauseHabit = async (habitId: string): Promise<HabitDTO> => {
+  const response = await api.put<SuccessResponse<HabitDTO>>(ENDPOINTS.habit.pause(habitId));
+  return unwrap(response.data);
+};
+
+export const resumeHabit = async (habitId: string): Promise<HabitDTO> => {
+  const response = await api.put<SuccessResponse<HabitDTO>>(ENDPOINTS.habit.resume(habitId));
+  return unwrap(response.data);
+};
+
+/** `week` is a Monday. Without one the backend picks the latest week worth looking back on. */
+export const getWeeklyReview = async (week?: string): Promise<WeeklyReview> => {
+  const response = await api.get<SuccessResponse<WeeklyReview>>(ENDPOINTS.habit.weeklyReview, { params: { week } });
+  return unwrap(response.data);
+};
+
+export const saveWeeklyReview = async (reflection: WeeklyReflection): Promise<WeeklyReview> => {
+  const response = await api.put<SuccessResponse<WeeklyReview>>(ENDPOINTS.habit.weeklyReview, reflection);
+  return unwrap(response.data);
+};
 
 /**
- * POST /api/v1/habit/check-in
- * The backend wants the UUID itself as the JSON body ("123e4567-..."), not { habitId }, and answers with a
- * plain string rather than SuccessResponse, so it is classified here from its text.
+ * Records today, as a full session or as the small version. Repeating either is refused with a 409, but a
+ * small version can still be turned into a full one.
  */
-export const checkInToHabit = async (habitId: string): Promise<CheckInResult> => {
-  if (!habitId) throw new ApiError("unknown"); // backend didn't send the habit id (see API guide)
+export const checkInToHabit = async (habitId: string, minimum = false): Promise<HabitDTO> => {
+  const response = await api.post<SuccessResponse<HabitDTO>>(ENDPOINTS.habit.checkIn, { habitId, minimum });
+  return unwrap(response.data);
+};
 
-  const response = await api.post<string>(ENDPOINTS.habit.checkIn, JSON.stringify(habitId), {
-    headers: { "Content-Type": "application/json" },
-    transformResponse: (raw: string) => raw, // plain text, not JSON
-  });
+/** Records that a planned day (today or in the last week) didn't happen. */
+export const skipHabit = async (habitId: string, date: string, reason?: MissReason): Promise<HabitDTO> => {
+  const response = await api.post<SuccessResponse<HabitDTO>>(ENDPOINTS.habit.skip(habitId), { date, reason });
+  return unwrap(response.data);
+};
 
-  const message = String(response.data);
-  if (message.startsWith("You have already completed")) return "already-done";
-  if (message.startsWith("Check-in successful")) return "checked-in";
-  throw new ApiError("server"); // unexpected text: don't claim success
+/** Moves one session to a free day (one of the habit's rescheduleOptions). */
+export const rescheduleHabit = async (
+  habitId: string,
+  date: string,
+  to: string,
+  reason?: MissReason,
+): Promise<HabitDTO> => {
+  const response = await api.post<SuccessResponse<HabitDTO>>(ENDPOINTS.habit.reschedule(habitId), { date, to, reason });
+  return unwrap(response.data);
 };

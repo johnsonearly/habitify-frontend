@@ -2,7 +2,7 @@ import axios from "axios";
 import { useAuthStore } from "../store/useAuthStore";
 import { ENDPOINTS } from "./endpoints";
 
-const BASE_URL = (import.meta.env.VITE_API_BASE_URL as string) || "http://localhost:8080";
+export const BASE_URL = (import.meta.env.VITE_API_BASE_URL as string) || "http://localhost:8080";
 
 const api = axios.create({
   baseURL: BASE_URL,
@@ -19,6 +19,8 @@ api.interceptors.request.use(
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+    // Lets the backend work out which day it is for this user.
+    config.headers["X-Timezone"] = Intl.DateTimeFormat().resolvedOptions().timeZone;
     return config;
   },
   (error) => Promise.reject(error)
@@ -30,8 +32,11 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
+    // A 401 from /auth means wrong credentials, not an expired token: nothing to refresh.
+    const isAuthCall = originalRequest?.url?.startsWith("/auth/");
+
     // Check if the error is 401 (Expired Access Token) and we haven't already tried to refresh
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    if (error.response?.status === 401 && !isAuthCall && !originalRequest._retry) {
       originalRequest._retry = true;
 
       try {

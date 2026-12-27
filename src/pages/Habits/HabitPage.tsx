@@ -1,18 +1,10 @@
 import HabitPageContent from "../../components/dashboard/HabitPageContent";
-import { useDashboard } from "../../hooks/useDashboard";
+import { useHabitActions } from "../../hooks/useHabitActions";
+import { useHabits } from "../../hooks/useHabits";
 
 export default function HabitPage() {
-  const { habits, habitsLoading, habitsError, refetchHabits, stats, checkIn, checkingInId } = useDashboard();
+  const { habits, isLoading, error, refetch } = useHabits();
+  const actions = useHabitActions();
 
-  return (
-    <HabitPageContent
-      habits={habits}
-      isLoading={habitsLoading}
-      error={habitsError}
-      onRetry={refetchHabits}
-      stats={stats}
-      onCheckIn={checkIn}
-      checkingInId={checkingInId}
-    />
-  );
+  return <HabitPageContent habits={habits} isLoading={isLoading} error={error} onRetry={refetch} actions={actions} />;
 }

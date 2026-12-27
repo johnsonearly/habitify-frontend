@@ -3,93 +3,192 @@ import { motion } from "framer-motion";
 import { Check, LoaderCircle } from "lucide-react";
 import { Link } from "react-router-dom";
 
+import Button from "../dashboard/ui/Button";
 import Streak from "../dashboard/ui/Streak";
+import WeekStrip from "./WeekStrip";
+import { formatClock, formatDay, todayIso } from "../../utils/date";
+import { cleanCue, describePlace, describeSchedule } from "../../utils/plan";
+import type { HabitActions } from "../../hooks/useHabitActions";
 import type { HabitDTO } from "../../types";
 
 interface Props {
   habit: HabitDTO;
-  /** Resolves true when the backend recorded a new check-in. */
-  onCheckIn: (id: string) => Promise<boolean>;
-  /** True while this habit's check-in request is in flight. */
-  pending?: boolean;
+  actions: HabitActions;
+  /** The Habits page also shows the schedule, the last week and what's next. */
+  detailed?: boolean;
 }
 
-const doneMessage = (streak: number) =>
-  streak >= 3 ? `${streak} days running. See you tomorrow.` : "Done for today. Nice one.";
+const doneMessage = (habit: HabitDTO) => {
+  return habit.streak >= 3 ? `${habit.streak} in a row.` : "Done for today. Nice one.";
+};
 
-export default function HabitRow({ habit, onCheckIn, pending = false }: Props) {
+/** "After I finish breakfast · 20 min · at home" */
+const planLine = (habit: HabitDTO) =>
+  [
+    habit.plannedAt && formatClock(habit.plannedAt),
+    habit.cue && `After I ${cleanCue(habit.cue)}`,
+    habit.milestoneTarget ?? (habit.targetMinutes > 0 && `${habit.targetMinutes} min`),
+    habit.location && describePlace(habit.location),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+export default function HabitRow({ habit, actions, detailed = false }: Props) {
   const [burst, setBurst] = useState(false);
+  const [showOptions, setShowOptions] = useState(false);
+
+  const pending = actions.pendingId === habit.habitId;
   const done = habit.completedToday;
+  const skipped = habit.todayStatus === "SKIPPED";
+  const small = habit.todayStatus === "MINIMUM";
+  const canCheckIn = habit.plannedToday && !done;
+  const isOpen = canCheckIn && !skipped && !small;
 
-  const name = habit.title || habit.milestoneTitle || "Your habit";
-  const phaseNumber = Number(habit.phase) + 1; // backend phase is a 0-based index sent as text
-
-  const handleCheckIn = async () => {
-    // Only celebrate once the backend confirms a new check-in.
-    if (await onCheckIn(habit.habitId)) setBurst(true);
+  const checkIn = async (minimum = false) => {
+    // Only celebrate once the backend confirms the check-in.
+    if (await actions.checkIn(habit.habitId, minimum)) setBurst(true);
   };
 
-  return (
-    <li className={`flex items-center gap-4 px-4 py-5 transition-colors duration-300 sm:px-6 ${done ? "bg-green-50/50" : ""}`}>
-      {/* The check-in control: a circle that fills in when you're done */}
-      <motion.button
-        type="button"
-        onClick={handleCheckIn}
-        disabled={done || pending}
-        aria-busy={pending}
-        whileTap={done || pending ? undefined : { scale: 0.88 }}
-        aria-label={done ? `${name} completed` : `Check in ${name}`}
-        title={done ? undefined : pending ? "Checking in..." : "Check in"}
-        className={`group relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600 ${
-          done
-            ? "cursor-default border-green-600 bg-green-600 text-white"
-            : "cursor-pointer border-gray-300 text-transparent hover:border-green-600 hover:bg-green-50 hover:text-green-600"
-        }`}
-      >
-        {burst && (
-          <motion.span
-            aria-hidden="true"
-            initial={{ scale: 1, opacity: 0.35 }}
-            animate={{ scale: 2, opacity: 0 }}
-            transition={{ duration: 0.55, ease: "easeOut" }}
-            onAnimationComplete={() => setBurst(false)}
-            className="absolute inset-0 rounded-full bg-green-600"
-          />
-        )}
-        {pending ? (
-          <LoaderCircle className="h-5 w-5 animate-spin text-green-600" aria-hidden="true" />
-        ) : done ? (
-          <motion.span
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{ type: "spring", stiffness: 500, damping: 18 }}
-            className="flex"
-          >
-            <Check className="h-5 w-5" strokeWidth={3} aria-hidden="true" />
-          </motion.span>
-        ) : (
-          <Check className="h-5 w-5" strokeWidth={3} aria-hidden="true" />
-        )}
-      </motion.button>
+  const details = planLine(habit);
+  const next = habit.nextDate && habit.nextDate !== todayIso() ? `Next: ${formatDay(habit.nextDate)}` : null;
 
-      <div className="min-w-0 flex-1">
-        <div className="flex items-baseline gap-2">
-          <Link to="/squad" className="truncate text-base font-semibold text-gray-900 hover:text-green-700">
-            {name}
+  return (
+    <li className={`px-4 py-5 transition-colors duration-300 sm:px-6 ${done ? "bg-green-50/50" : ""}`}>
+      <div className="flex items-start gap-4">
+        {/* The check-in control: a circle that fills in when you're done */}
+        <motion.button
+          type="button"
+          onClick={() => checkIn()}
+          disabled={!canCheckIn || pending}
+          aria-busy={pending}
+          whileTap={!canCheckIn || pending ? undefined : { scale: 0.88 }}
+          aria-label={done ? `${habit.title} completed` : small ? `Record the full session of ${habit.title}` : canCheckIn ? `Check in ${habit.title}` : `${habit.title}, not planned today`}
+          title={done ? undefined : pending ? "Checking in..." : canCheckIn ? "Check in" : "Not planned today"}
+          className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600 sm:h-9 sm:w-9 ${
+            done
+              ? "cursor-default border-green-600 bg-green-600 text-white"
+              : small
+                ? "cursor-pointer border-green-600 bg-white text-green-600 hover:bg-green-50"
+                : canCheckIn
+                ? "cursor-pointer border-gray-300 text-transparent hover:border-green-600 hover:bg-green-50 hover:text-green-600"
+                : "cursor-default border-dashed border-gray-200 text-transparent"
+          }`}
+        >
+          {burst && (
+            <motion.span
+              aria-hidden="true"
+              initial={{ scale: 1, opacity: 0.35 }}
+              animate={{ scale: 2, opacity: 0 }}
+              transition={{ duration: 0.55, ease: "easeOut" }}
+              onAnimationComplete={() => setBurst(false)}
+              className="absolute inset-0 rounded-full bg-green-600"
+            />
+          )}
+          {pending ? (
+            <LoaderCircle className="h-5 w-5 animate-spin text-green-600" aria-hidden="true" />
+          ) : (
+            <Check className="h-5 w-5" strokeWidth={3} aria-hidden="true" />
+          )}
+        </motion.button>
+
+        <div className="min-w-0 flex-1">
+          <Link
+            to={`/habits/${habit.habitId}`}
+            className="block text-base font-semibold text-gray-900 [overflow-wrap:anywhere] hover:text-green-700"
+          >
+            {habit.title}
           </Link>
-          {habit.target && <span className="hidden truncate text-sm text-gray-500 sm:inline">{habit.target}-day goal</span>}
+
+          {detailed && <p className="mt-0.5 text-sm text-gray-600">{describeSchedule(habit)}</p>}
+
+          {small ? (
+            <p className="mt-1 text-sm text-green-700">
+              <span className="font-medium">Small version done.</span> Got more in you? Tap the circle for the full session.
+            </p>
+          ) : done ? (
+            <p className="mt-1 text-sm font-medium text-green-700">{doneMessage(habit)}</p>
+          ) : (
+            details && <p className="mt-1 text-sm text-gray-600 [overflow-wrap:anywhere]">{details}</p>
+          )}
+
+          {skipped && (
+            <p className="mt-1 text-sm text-gray-600">Skipped today. If things change, you can still check in.</p>
+          )}
+          {habit.paused && <p className="mt-1 text-sm text-gray-600">Paused. Nothing is planned until you pick it up again.</p>}
+          {habit.paused && detailed && (
+            <Button size="sm" className="mt-2" disabled={pending} onClick={() => actions.resume(habit.habitId)}>
+              Resume
+            </Button>
+          )}
+          {detailed && next && <p className="mt-1 text-sm text-gray-600">{next}</p>}
+
+          {detailed && (
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <WeekStrip days={habit.lastSevenDays} />
+              {habit.last7Days.planned > 0 && (
+                <span className="text-sm text-gray-600">
+                  {habit.last7Days.completed} of {habit.last7Days.planned} planned
+                  {habit.last7Days.minimum > 0 && `, ${habit.last7Days.minimum} small`}
+                </span>
+              )}
+            </div>
+          )}
+
+          {isOpen && (
+            <button
+              type="button"
+              onClick={() => setShowOptions((open) => !open)}
+              aria-expanded={showOptions}
+              className="mt-2 cursor-pointer rounded text-sm font-medium text-gray-500 underline-offset-4 hover:text-gray-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600"
+            >
+              {showOptions ? "Never mind" : "Can't do it as planned?"}
+            </button>
+          )}
         </div>
 
-        {done ? (
-          <p className="mt-1 text-sm font-medium text-green-700">{doneMessage(habit.streak)}</p>
-        ) : (
-          <p className="mt-1 truncate text-sm text-gray-600">
-            {habit.milestoneTitle ? `Phase ${phaseNumber} · ${habit.milestoneTitle}` : habit.description}
-          </p>
-        )}
+        {habit.streak > 1 && <Streak days={habit.streak} />}
       </div>
 
-      <Streak days={habit.streak} />
+      {isOpen && showOptions && (
+        <div className="mt-4 space-y-3 sm:pl-13">
+          {habit.minimumAction && (
+            <div className="rounded-xl bg-green-50 px-4 py-3">
+              <p className="text-sm text-gray-700 [overflow-wrap:anywhere]">
+                Small version: <span className="font-semibold text-gray-900">{habit.minimumAction}</span>
+              </p>
+              <Button size="sm" className="mt-2" disabled={pending} onClick={() => checkIn(true)}>
+                I did the small version
+              </Button>
+            </div>
+          )}
+
+          {habit.backupPlan && (
+            <p className="text-sm text-gray-700 [overflow-wrap:anywhere]">
+              Your plan B: <span className="font-semibold text-gray-900">{habit.backupPlan}</span>
+            </p>
+          )}
+
+          {habit.rescheduleOptions.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm text-gray-600">Move it to</span>
+              {habit.rescheduleOptions.map((date) => (
+                <Button
+                  key={date}
+                  size="sm"
+                  disabled={pending}
+                  onClick={() => actions.reschedule(habit.habitId, todayIso(), date)}
+                >
+                  {formatDay(date)}
+                </Button>
+              ))}
+            </div>
+          )}
+
+          <Button size="sm" disabled={pending} onClick={() => actions.skip(habit.habitId, todayIso())}>
+            Skip today
+          </Button>
+        </div>
+      )}
     </li>
   );
 }

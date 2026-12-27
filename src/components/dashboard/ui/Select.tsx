@@ -17,6 +17,8 @@ interface Props {
   /** Which edge the menu lines up with, so it never runs off-screen. */
   align?: "start" | "end";
   disabled?: boolean;
+  /** Lets a field grow to fit longer options. */
+  wide?: boolean;
 }
 
 const triggerStyles = {
@@ -39,6 +41,7 @@ export default function Select({
   variant = "field",
   align = "start",
   disabled = false,
+  wide = false,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -136,7 +139,7 @@ export default function Select({
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         onClick={() => (open ? close(false) : openMenu())}
-        className={`inline-flex cursor-pointer items-center outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600 disabled:cursor-not-allowed disabled:opacity-50 ${triggerStyles[variant]}`}
+        className={`inline-flex cursor-pointer items-center outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600 disabled:cursor-not-allowed disabled:opacity-50 ${triggerStyles[variant]} ${wide ? "max-w-full!" : ""}`}
       >
         <span className="truncate">{selected?.label ?? "Select"}</span>
         <ChevronDown

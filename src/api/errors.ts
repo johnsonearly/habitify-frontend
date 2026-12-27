@@ -4,6 +4,8 @@ export type ApiErrorKind =
   | "unauthenticated" // no/expired/invalid token (401)
   | "forbidden" // 403
   | "not-found" // 404
+  | "conflict" // 409: already done, already taken, full
+  | "invalid" // 400
   | "server" // 5xx or an unexpected backend answer
   | "network" // backend unreachable
   | "unknown";
@@ -12,6 +14,8 @@ const FRIENDLY_MESSAGES: Record<ApiErrorKind, string> = {
   unauthenticated: "Your session has ended. Please sign in again.",
   forbidden: "You don't have access to that.",
   "not-found": "We couldn't find that. It may have been removed.",
+  conflict: "That has already changed. Refresh to see where things stand.",
+  invalid: "Something in there didn't look right. Check it and try again.",
   server: "Something went wrong on our side. Please try again in a moment.",
   network: "We can't reach SquadUp right now. Check your connection and try again.",
   unknown: "Something went wrong. Please try again.",
@@ -34,6 +38,8 @@ const kindFromStatus = (status: number): ApiErrorKind => {
   if (status === 401) return "unauthenticated";
   if (status === 403) return "forbidden";
   if (status === 404) return "not-found";
+  if (status === 409) return "conflict";
+  if (status === 400) return "invalid";
   if (status >= 500) return "server";
   return "unknown";
 };

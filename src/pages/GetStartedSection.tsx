@@ -1,7 +1,7 @@
 import React, { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { FaChrome } from "react-icons/fa";
 import TransitionLink from "../layout/TransitionLink"
+import GoogleButton from "../components/auth/GoogleButton";
 import { useAuthStore } from "../store/useAuthStore";
 import toast from "react-hot-toast";
 import DatePicker from "../components/DatePicker";
@@ -47,7 +47,7 @@ const handleChange = (
     const result = await registerUser(formData);
 
     if (result.success) {
-      toast.success("Login successful! Welcome to your squad.", {
+      toast.success("Account ready. Let's plan your first habit.", {
         style: {
           background: "#18181b",
           color: "#fff",
@@ -112,7 +112,7 @@ const handleChange = (
           {/* Bottom Context Footer */}
           <div>
             <p className="max-w-xs text-xs text-zinc-400 leading-relaxed">
-              A private workspace designed to keep you and your inner circle accountable every single day.
+              Your habits are private. Sharing with other people is always your choice.
             </p>
           </div>
         </div>
@@ -127,18 +127,21 @@ const handleChange = (
                 Get started
               </h2>
               <p className="mt-2 text-sm text-zinc-500">
-                Start building better habits with your accountability squad.
+                Start with one small habit. It takes a minute or two to plan.
               </p>
             </div>
 
             {/* Form */}
+            <GoogleButton />
+
             <form className="space-y-4" onSubmit={handleSubmit}>
               {/* Username */}
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-zinc-500">
+                <label htmlFor="username" className="mb-1.5 block text-xs font-medium text-zinc-500">
                   Username
                 </label>
                 <input
+                  id="username"
                   type="text"
                   name="username"
                   required
@@ -151,10 +154,11 @@ const handleChange = (
 
               {/* First nAME */}
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-zinc-500">
+                <label htmlFor="firstName" className="mb-1.5 block text-xs font-medium text-zinc-500">
                   First Name
                 </label>
                 <input
+                  id="firstName"
                   type="text"
                   name="firstName"
                   required
@@ -168,10 +172,11 @@ const handleChange = (
 
                {/* Last Name */}
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-zinc-500">
+                <label htmlFor="lastName" className="mb-1.5 block text-xs font-medium text-zinc-500">
                   Last Name
                 </label>
                 <input
+                  id="lastName"
                   type="text"
                   name="lastName"
                   required
@@ -183,10 +188,11 @@ const handleChange = (
               </div>
               {/* Email */}
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-zinc-500">
+                <label htmlFor="email" className="mb-1.5 block text-xs font-medium text-zinc-500">
                   Email
                 </label>
                 <input
+                  id="email"
                   type="email"
                   name="email"
                   required
@@ -270,10 +276,11 @@ const handleChange = (
 
               {/* Password */}
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-zinc-500">
+                <label htmlFor="password" className="mb-1.5 block text-xs font-medium text-zinc-500">
                   Password
                 </label>
                 <input
+                  id="password"
                   type="password"
                   name="password"
                   required
@@ -303,21 +310,6 @@ const handleChange = (
                 )}
               </button>
             </form>
-
-            {/* Divider */}
-            <div className="my-6 flex items-center gap-3">
-              <div className="h-px flex-1 bg-zinc-100" />
-              <span className="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">
-                or
-              </span>
-              <div className="h-px flex-1 bg-zinc-100" />
-            </div>
-
-            {/* Google Button */}
-            <button type="button" className="flex h-11 w-full items-center justify-center gap-2.5 rounded-lg border border-zinc-200 bg-white text-sm font-medium text-zinc-700 transition hover:bg-zinc-50 active:scale-[0.99]">
-              <FaChrome className="h-4 w-4 text-zinc-500" />
-              Continue with Google
-            </button>
 
             {/* Bottom Link */}
             <p className="mt-8 text-center text-xs text-zinc-500">

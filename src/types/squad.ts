@@ -1,116 +1,78 @@
-export interface Squad {
+import type { ProgressCount, Sharing } from "./habit";
 
+/** Mirrors dto.group.GroupTableDTO (GET /api/v1/group/{id}). */
+export interface GroupTableDTO {
   id: string;
-
-  name: string;
-
-  description?: string;
-
-  avatar?: string;
-
-  memberCount: number;
-
-  createdAt: string;
+  groupTitle: string;
+  groupMembers: GroupMemberDTO[];
 }
 
+export interface GroupMemberDTO {
+  initials: string;
+  name: string;
+  /** The habit's title, or null when the member keeps it private. */
+  description: string | null;
+}
+
+/** Mirrors dto.squad.SquadMemberDTO. Progress is null for members who don't share it. */
 export interface SquadMember {
-
   id: string;
   name: string;
-  initials?: string;
-  isCurrentUser?: boolean;
-
-  avatar?: string;
-
-  points?: number;
-  checkedIn ?: boolean;
-
-  streak: number;
-}
-
-export interface GroupTableDTO{
-    id: string;
-    groupTitle: string;
-    groupMembers: GroupMemberDTO[];
-}
-
-export interface GroupMemberDTO{
   initials: string;
-  name: string;
-  description: string;
+  habitTitle: string | null;
+  currentUser: boolean;
+  sharing: boolean;
+  checkedInToday: boolean | null;
+  streak: number | null;
+  last7Days: ProgressCount | null;
 }
 
-export interface SquadProgress{
+export type Cheer = "PROUD" | "KEEP_GOING" | "ME_TOO" | "LETS_GO";
+export type ReportReason = "UNKIND" | "INAPPROPRIATE" | "SPAM" | "OTHER";
 
-id:string;
-
-member:string;
-
-day:number;
-
-current:number;
-
-total:number;
-
-isCurrentUser?:boolean;
-
-}
-
-export type FeedActivityType =
-  | "streak"
-  | "checkin"
-  | "badge"
-  | "promotion";
-
-export interface FeedActivity {
-  id: string;
-  memberName: string;
-  initials: string;
-
-  title: string;
-  subtitle: string;
-  time: string;
-
-  type: FeedActivityType;
-}
-
-export interface HabitSquad {
-  id: string;
-  habitName?: string;
-  inviteCode: string;
-  members: SquadMember[];
-}
-
+/** Mirrors dto.squad.SquadActivityDTO: a session someone completed and shares. */
 export interface SquadActivity {
-
   id: string;
-
   memberName: string;
-
-  avatar?: string;
-
-  action: string;
-
-  createdAt: string;
-}
-
-export interface LeaderboardMember {
-  id: string;
-  rank: number;
-
-  name: string;
   initials: string;
-  streak?: number;
-  points?: number;
-
-  isCurrentUser?: boolean;
+  habitTitle: string | null;
+  currentUser: boolean;
+  date: string;
+  /** 10, 25, 50... when this session was one and the member shares milestones. */
+  milestone: number | null;
+  cheers: { name: string; currentUser: boolean; cheer: Cheer }[];
 }
 
-export interface SquadOverviewMember {
+/** Mirrors dto.squad.SquadDTO (GET /api/v1/group/mine). */
+export interface Squad {
   id: string;
   name: string;
-  currentDay: number;
-  totalDays: number;
+  inviteCode: string | null;
+  inviteOnly: boolean;
+  full: boolean;
+  /** The signed-in user's habit in this squad. */
+  habitId: string | null;
+  habitTitle: string | null;
+  sharing: Sharing;
+  /** Started this invite-only squad: can set its goal, remove people and change the code. */
+  owner: boolean;
+  canSetGoal: boolean;
+  weeklyIntention: string | null;
+  weeklyTarget: number | null;
+  /** Full sessions this week by members who share their check-ins. */
+  weeklyDone: number;
+  members: SquadMember[];
+  activity: SquadActivity[];
+}
 
-  isCurrentUser?: boolean;
+/** MATCH: similar goals. INVITE: a private squad for people I know. CODE: join with a code. */
+export type JoinMode = "MATCH" | "INVITE" | "CODE";
+
+export interface JoinSquadRequest {
+  habitId: string;
+  mode: JoinMode;
+  inviteCode?: string;
+  /** INVITE only. */
+  name?: string;
+  sharing: Sharing;
 }

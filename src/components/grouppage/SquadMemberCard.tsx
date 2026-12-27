@@ -1,7 +1,8 @@
 interface Props {
   initials: string;
   name: string;
-  description: string;
+  /** Null when the member keeps the habit private. */
+  description: string | null;
   
 }
 
@@ -34,7 +35,7 @@ const SquadMemberCard = ({
           </div>
 
           <p className="mt-2 text-sm leading-6 text-gray-600">
-            {description}
+            {description ?? "Keeping their habit private"}
           </p>
         </div>
       </div>

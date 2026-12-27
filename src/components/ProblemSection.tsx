@@ -6,26 +6,26 @@ const painPoints = [
   {
     icon: BookOpen,
     tag: "Reading",
-    title: "You start excited, but stop after a few days.",
-    description: "The initial burst of motivation wears off, leaving unread books on your nightstand.",
+    title: "You start excited, then life gets busy.",
+    description: "A few good days, one late night, and the book stays on your nightstand.",
   },
   {
     icon: Dumbbell,
     tag: "Fitness",
-    title: "Motivation fades when no one notices.",
-    description: "Skipping one workout turns into two, and without accountability, nobody checks in.",
+    title: "One missed day turns into two.",
+    description: "The plan had no room for a bad day, so a bad day ended the plan.",
   },
   {
     icon: GraduationCap,
-    tag: "Learning",
-    title: "Courses get abandoned halfway through.",
-    description: "Self-paced learning lacks urgency. Without a group, finished projects stay dream ideas.",
+    tag: "Studying",
+    title: "The goal is big. The next step isn't clear.",
+    description: "“Study more” is hard to start. Thirty minutes after dinner is easier.",
   },
   {
     icon: PiggyBank,
     tag: "Saving",
-    title: "Goals feel easier to postpone.",
-    description: "It is easy to rationalise spending today when future targets don't have active oversight.",
+    title: "It's always easier to start on Monday.",
+    description: "Without a day and a time, it keeps moving to next week.",
   },
 ];
 
@@ -67,17 +67,17 @@ const ProblemSection = () => {
           transition={{ duration: 0.5, ease: "easeOut" }}
           className="mx-auto mb-16 max-w-2xl text-center"
         >
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-red-50 px-4 py-1.5 text-xs font-semibold text-red-600">
+          <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-green-100 px-4 py-1.5 text-xs font-semibold text-green-700">
             <AlertCircle className="h-3.5 w-3.5" />
-            <span>The Reality of Solo Habits</span>
+            <span>Sound familiar?</span>
           </div>
 
           <h2 className="text-4xl font-extrabold tracking-tight text-gray-900 sm:text-5xl">
-            Staying consistent is hard alone.
+            Starting is easy. Keeping going is the hard part.
           </h2>
 
           <p className="mt-4 text-base text-gray-600 sm:text-lg">
-            We’ve all been there. Without shared momentum, even the best intentions stall out.
+            You don't need another reminder to become a better version of yourself. You need a realistic way to keep showing up.
           </p>
         </motion.div>
 

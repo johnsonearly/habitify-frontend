@@ -1,24 +1,27 @@
-import { Link } from "react-router-dom";
-import { Sprout, TriangleAlert } from "lucide-react";
+import type { ReactNode } from "react";
 
 import DailyProgress from "./DailyProgress";
-import Button from "./ui/Button";
-import EmptyState from "./ui/EmptyState";
+import LoadError from "./ui/LoadError";
 import Panel from "./ui/Panel";
 import SectionHeading from "./ui/SectionHeading";
-import { buttonClass } from "./ui/buttonStyles";
 import HabitRow from "../habit/HabitRow";
 import type { ApiError } from "../../api/errors";
+import type { HabitActions } from "../../hooks/useHabitActions";
 import type { HabitDTO } from "../../types";
 
 interface Props {
   habits: HabitDTO[];
-  isLoading?: boolean;
-  error?: ApiError | null;
-  onRetry?: () => void;
-  onCheckIn: (id: string) => Promise<boolean>;
-  checkingInId?: string | null;
-  heading?: string;
+  isLoading: boolean;
+  error: ApiError | null;
+  onRetry: () => void;
+  actions: HabitActions;
+  heading: string;
+  /** What to show when there are no rows. */
+  empty: ReactNode;
+  /** Adds the schedule, last week and next day to each row. */
+  detailed?: boolean;
+  /** Shows how far through today's habits the user is. */
+  showDayProgress?: boolean;
 }
 
 /** Placeholder rows keep the panel the same height while habits load. */
@@ -38,68 +41,41 @@ const LoadingRows = () => (
 
 export default function HabitSection({
   habits,
-  isLoading = false,
-  error = null,
+  isLoading,
+  error,
   onRetry,
-  onCheckIn,
-  checkingInId = null,
-  heading = "Today",
+  actions,
+  heading,
+  empty,
+  detailed = false,
+  showDayProgress = false,
 }: Props) {
   const done = habits.filter((habit) => habit.completedToday).length;
-  const showList = !isLoading && !error && habits.length > 0;
+  const showProgress = showDayProgress && !isLoading && !error && habits.length > 0;
 
   return (
     <section>
-      <SectionHeading title={heading} meta={showList && `${done} of ${habits.length} done`} />
+      <SectionHeading title={heading} meta={showProgress && `${done} of ${habits.length} done`} />
 
-      {showList && (
+      {showProgress && (
         <div className="mb-4">
           <DailyProgress done={done} total={habits.length} />
         </div>
       )}
 
-      <Panel>
+      <Panel className="overflow-hidden">
         {isLoading ? (
           <LoadingRows />
         ) : error ? (
-          <EmptyState
-            icon={TriangleAlert}
-            title="We couldn't load your habits"
-            description={error.message}
-            action={
-              error.kind === "unauthenticated" ? (
-                <Link to="/signin" className={buttonClass("primary")}>
-                  Sign in
-                </Link>
-              ) : (
-                <Button variant="primary" onClick={onRetry}>
-                  Try again
-                </Button>
-              )
-            }
-          />
+          <LoadError title="We couldn't load your habits" error={error} onRetry={onRetry} />
         ) : habits.length > 0 ? (
           <ul className="divide-y divide-gray-100">
-            {habits.map((habit, index) => (
-              <HabitRow
-                key={habit.habitId ?? index}
-                habit={habit}
-                onCheckIn={onCheckIn}
-                pending={checkingInId === habit.habitId}
-              />
+            {habits.map((habit) => (
+              <HabitRow key={habit.habitId} habit={habit} actions={actions} detailed={detailed} />
             ))}
           </ul>
         ) : (
-          <EmptyState
-            icon={Sprout}
-            title="Nothing on your habit list yet"
-            description="Let's start with one small win. Pick something you can do in five minutes and we'll build from there."
-            action={
-              <Link to="/create-habit" className={buttonClass("primary")}>
-                Set my first goal
-              </Link>
-            }
-          />
+          empty
         )}
       </Panel>
     </section>

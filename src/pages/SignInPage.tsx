@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 
 import TransitionLink from "../layout/TransitionLink";
+import GoogleButton from "../components/auth/GoogleButton";
 import { useAuthStore } from "../store/useAuthStore";
 
 const inputClass =
@@ -46,17 +47,17 @@ const SignInPage: React.FC = () => {
 
           <div className="max-w-md my-auto space-y-6">
             <p className="text-3xl font-medium tracking-tight text-zinc-900 leading-tight">
-              Better habits. Better together.
+              Build better habits. Keep showing up.
             </p>
             <div className="h-px w-12 bg-zinc-300" />
             <p className="text-sm text-zinc-500">
-              Your squad is waiting. Pick up where you left off.
+              However last week went, today is a good day to carry on.
             </p>
           </div>
 
           <div>
             <p className="max-w-xs text-xs text-zinc-400 leading-relaxed">
-              A private workspace designed to keep you and your inner circle accountable every single day.
+              Your habits are private. Sharing with other people is always your choice.
             </p>
           </div>
         </div>
@@ -66,8 +67,10 @@ const SignInPage: React.FC = () => {
           <div className="mx-auto w-full max-w-sm">
             <div className="mb-8">
               <h2 className="text-2xl font-bold tracking-tight text-zinc-900">Welcome back</h2>
-              <p className="mt-2 text-sm text-zinc-500">Sign in to check in with your squad.</p>
+              <p className="mt-2 text-sm text-zinc-500">Pick up where you left off.</p>
             </div>
+
+            <GoogleButton />
 
             <form className="space-y-4" onSubmit={handleSubmit}>
               <div>
