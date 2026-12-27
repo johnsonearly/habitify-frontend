@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import HomePage from "../pages/HomePage";
 import GetStartedPage from "../pages/GetStartedSection";
 import SignInPage from "../pages/SignInPage";
+import NotFoundPage from "../pages/NotFoundPage";
 import GoogleCallbackPage from "../pages/GoogleCallbackPage";
 import PageLoader from "../components/PageLoader"
 import DashboardPage from "../pages/Dashboard/DashboardPage";
@@ -140,6 +141,10 @@ export const router = createBrowserRouter([
             element: <SettingsPage />,
           },
         ],
+      },
+      {
+        path: "*",
+        element: <NotFoundPage />,
       },
     ],
   },
