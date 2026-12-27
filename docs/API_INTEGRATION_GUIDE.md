@@ -14,6 +14,8 @@ Components never call Axios. Services never touch React.
 
 `VITE_API_BASE_URL` in `.env` (see `.env.example`). It is read once, in `src/api/axios.ts`. Restart `npm run dev` after changing it. Never write `localhost:8080` anywhere else.
 
+This is for development only. The built site calls its own address, and `vercel.json` passes `/api`, `/auth`, `/oauth2` and `/login/oauth2` on to the backend, so the sign-in cookie isn't blocked as a third-party cookie. If the backend moves, change its address there.
+
 ## 2. Authentication
 
 `src/api/axios.ts` has a request interceptor that reads `access_token` from `localStorage` (written by `useAuthStore` on login) and sends `Authorization: Bearer <token>` on every request. Do not add headers in services. On a 401 the interceptor tries one silent refresh, then gives up and clears the session.

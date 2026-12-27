@@ -2,7 +2,9 @@ import axios from "axios";
 import { useAuthStore } from "../store/useAuthStore";
 import { ENDPOINTS } from "./endpoints";
 
-export const BASE_URL = (import.meta.env.VITE_API_BASE_URL as string) || "http://localhost:8080";
+// Live, the website's own address: vercel.json passes these paths on to the backend. That keeps the sign-in
+// cookie on one site, because many browsers block cookies from another one.
+export const BASE_URL = import.meta.env.PROD ? "" : (import.meta.env.VITE_API_BASE_URL as string) || "http://localhost:8080";
 
 const api = axios.create({
   baseURL: BASE_URL,

@@ -1,4 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [{ "source": "/((?!assets/).*)", "destination": "/index.html" }]
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://habitify-yz0c.onrender.com/api/:path*" },
+    { "source": "/auth/:path*", "destination": "https://habitify-yz0c.onrender.com/auth/:path*" },
+    { "source": "/oauth2/:path*", "destination": "https://habitify-yz0c.onrender.com/oauth2/:path*" },
+    { "source": "/login/oauth2/:path*", "destination": "https://habitify-yz0c.onrender.com/login/oauth2/:path*" },
+    { "source": "/((?!assets/).*)", "destination": "/index.html" }
+  ]
 }
