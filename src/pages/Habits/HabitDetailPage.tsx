@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import toast from "react-hot-toast";
 
 import Button from "../../components/dashboard/ui/Button";
+import Dialog from "../../components/dashboard/ui/Dialog";
 import LoadError from "../../components/dashboard/ui/LoadError";
 import PageHeader from "../../components/dashboard/ui/PageHeader";
 import Panel from "../../components/dashboard/ui/Panel";
@@ -47,11 +48,6 @@ export default function HabitDetailPage() {
         <PageHeader
           title={habit.title}
           subtitle={habit.paused ? "Paused" : `Started ${formatShortDate(habit.startDate)}`}
-          action={
-            <Link to={`/habits/${habit.habitId}/edit`} className={buttonClass("secondary")}>
-              Adjust plan
-            </Link>
-          }
         />
       </div>
 
@@ -69,9 +65,9 @@ export default function HabitDetailPage() {
           )}
 
           <section>
-            <SectionHeading title="Last five weeks" />
+            <SectionHeading title="Recent weeks" />
             <Panel className="space-y-5 p-5 sm:p-6">
-              <Calendar days={days} />
+              <Calendar days={sinceStart(days)} />
               <DayLegend days={days} />
             </Panel>
           </section>
@@ -95,6 +91,9 @@ export default function HabitDetailPage() {
                   {habit.description}
                 </p>
               )}
+              <Link to={`/habits/${habit.habitId}/edit`} className={`mt-5 ${buttonClass("secondary", "sm")}`}>
+                Adjust plan
+              </Link>
             </Panel>
           </section>
 
@@ -129,11 +128,17 @@ export default function HabitDetailPage() {
             </Panel>
           </section>
 
-          <TakeABreak habit={habit} actions={actions} />
+          <ManageHabit habit={habit} actions={actions} />
         </div>
       </div>
     </div>
   );
+}
+
+/** Leaves out whole weeks before the habit began. The days always start on a Monday. */
+function sinceStart(days: HabitDay[]) {
+  const first = days.findIndex((day) => day.state !== "NOT_STARTED");
+  return days.slice(Math.max(0, first - (first % 7)));
 }
 
 function Stat({ label, value }: { label: string; value: number }) {
@@ -189,19 +194,21 @@ function Stages({ habit }: { habit: HabitDTO }) {
   );
 }
 
-/** Three ways out, from lightest to final. Stopping and deleting ask first. */
-function TakeABreak({ habit, actions }: { habit: HabitDTO; actions: HabitActions }) {
+/** Pausing and stopping keep the history. Deleting doesn't, so it sits apart and is red. Both final ones ask first. */
+function ManageHabit({ habit, actions }: { habit: HabitDTO; actions: HabitActions }) {
   const navigate = useNavigate();
   const { hash } = useLocation();
   const { archive, isSaving } = useArchiveHabit(habit.habitId);
   const { remove, isDeleting } = useDeleteHabit(habit.habitId);
   const [confirming, setConfirming] = useState<"stop" | "delete" | null>(hash === "#finish" ? "stop" : null);
   const busy = isSaving || isDeleting || actions.pendingId === habit.habitId;
+  const keepIt = () => setConfirming(null);
 
   const finish = async (action: () => Promise<unknown>, success: string) => {
     try {
       await action();
     } catch (error) {
+      setConfirming(null);
       toast.error(toApiError(error).message);
       return;
     }
@@ -209,62 +216,98 @@ function TakeABreak({ habit, actions }: { habit: HabitDTO; actions: HabitActions
     navigate("/habits");
   };
 
-  if (confirming) {
-    const stopping = confirming === "stop";
-    return (
-      <Panel className="p-5 sm:p-6">
-        <p className="text-sm leading-relaxed text-gray-700">
-          {stopping
-            ? `This takes "${habit.title}" off your list for good. Points and past progress stay. If you might come back to it, pause it instead.`
-            : `This erases "${habit.title}" and everything recorded for it. It can't be undone. Points you've earned stay.`}
-        </p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Button
-            size="sm"
-            disabled={busy}
-            className={stopping ? "" : "border-red-300 text-red-700"}
-            onClick={() => (stopping ? finish(archive, "Stopped. Your progress is kept.") : finish(remove, "Deleted."))}
-          >
-            {stopping ? "Stop habit" : "Delete for good"}
-          </Button>
-          <Button size="sm" className="border-transparent" onClick={() => setConfirming(null)}>
-            Keep it
-          </Button>
-        </div>
-      </Panel>
-    );
-  }
   return (
-    <section>
-      <SectionHeading title="Need a break?" />
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-        {habit.paused ? (
-          <Button size="sm" variant="primary" disabled={busy} onClick={() => actions.resume(habit.habitId)}>
-            Resume
-          </Button>
-        ) : (
-          <Button size="sm" disabled={busy} onClick={() => actions.pause(habit.habitId)}>
-            Pause
-          </Button>
-        )}
-        <button
-          type="button"
-          onClick={() => setConfirming("stop")}
-          className="cursor-pointer text-sm font-medium text-gray-500 underline-offset-4 hover:text-gray-900 hover:underline"
+    <>
+      <section>
+        <SectionHeading title="Need a break?" />
+        <Panel className="divide-y divide-gray-100">
+          <Choice
+            title={habit.paused ? "Paused" : "Pause"}
+            description={
+              habit.paused
+                ? "Paused days don't count as missed. Your history is still here."
+                : "Nothing is planned and nothing counts as missed until you pick it up again."
+            }
+          >
+            {habit.paused ? (
+              <Button size="sm" variant="primary" disabled={busy} onClick={() => actions.resume(habit.habitId)}>
+                Resume
+              </Button>
+            ) : (
+              <Button size="sm" disabled={busy} onClick={() => actions.pause(habit.habitId)}>
+                Pause
+              </Button>
+            )}
+          </Choice>
+          <Choice title="Stop" description="Takes it off your list for good. Everything you recorded stays in your progress.">
+            <Button size="sm" disabled={busy} onClick={() => setConfirming("stop")}>
+              Stop habit
+            </Button>
+          </Choice>
+        </Panel>
+      </section>
+
+      <section className="border-t border-gray-200 pt-8">
+        <SectionHeading title="Delete this habit" />
+        <p className="mb-4 text-sm leading-relaxed text-gray-600">
+          Erases the habit and its whole history. To keep the history, stop it instead.
+        </p>
+        <Button size="sm" variant="dangerOutline" disabled={busy} onClick={() => setConfirming("delete")}>
+          Delete habit
+        </Button>
+      </section>
+
+      {confirming === "stop" && (
+        <Dialog
+          title={`Stop "${habit.title}"?`}
+          onClose={keepIt}
+          actions={
+            <>
+              <Button onClick={keepIt}>Keep it</Button>
+              <Button disabled={busy} onClick={() => finish(archive, "Stopped. Your progress is kept.")}>
+                {isSaving ? "Stopping..." : "Stop habit"}
+              </Button>
+            </>
+          }
         >
-          Stop this habit
-        </button>
-        <button
-          type="button"
-          onClick={() => setConfirming("delete")}
-          className="cursor-pointer text-sm font-medium text-gray-500 underline-offset-4 hover:text-gray-900 hover:underline"
+          <p>It leaves your list and can't be restarted. If you might come back to it, pause it instead.</p>
+          <p>Your check-ins stay in your weekly progress and reviews, and you keep your XP.</p>
+          {habit.groupId && <p>You'll also leave the squad this habit is in.</p>}
+        </Dialog>
+      )}
+      {confirming === "delete" && (
+        <Dialog
+          title={`Delete "${habit.title}"?`}
+          onClose={keepIt}
+          actions={
+            <>
+              <Button onClick={keepIt}>Keep it</Button>
+              <Button variant="danger" disabled={busy} onClick={() => finish(() => remove(), "Deleted.")}>
+                {isDeleting ? "Deleting..." : "Delete for good"}
+              </Button>
+            </>
+          }
         >
-          Delete
-        </button>
+          <p>
+            This erases the habit, every check-in and its streak, also from your weekly progress and past reviews.{" "}
+            <span className="font-semibold text-gray-900">It can't be undone.</span>
+          </p>
+          <p>You keep the XP you earned.</p>
+          {habit.groupId && <p>You'll also leave the squad this habit is in.</p>}
+        </Dialog>
+      )}
+    </>
+  );
+}
+
+function Choice({ title, description, children }: { title: string; description: string; children: ReactNode }) {
+  return (
+    <div className="flex items-start justify-between gap-4 p-5 sm:px-6">
+      <div className="min-w-0">
+        <p className="font-semibold text-gray-900">{title}</p>
+        <p className="mt-0.5 text-sm leading-relaxed text-gray-600">{description}</p>
       </div>
-      <p className="mt-3 text-sm text-gray-600">
-        {habit.paused ? "Paused days don't count as missed." : "While it's paused, nothing is planned and nothing counts as missed."}
-      </p>
-    </section>
+      {children}
+    </div>
   );
 }

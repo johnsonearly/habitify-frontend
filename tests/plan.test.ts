@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { EMPTY_PLAN, describePlan, describeReminder, describeSchedule, describeDays, tidyPlan } from "../src/utils/plan.ts";
+import { EMPTY_PLAN, cuePrefix, describePlan, describeReminder, describeSchedule, describeDays, tidyPlan } from "../src/utils/plan.ts";
 
 test("reads a plan back as a sentence", () => {
   const plan = { title: "Read", targetMinutes: 20, cue: "After I finish dinner.", location: "desk" };
@@ -36,4 +36,15 @@ test("a duration typed into the title becomes the duration", () => {
 test("a new plan shares nothing", () => {
   assert.equal(EMPTY_PLAN.joinSquad, false);
   assert.ok(Object.values(EMPTY_PLAN.sharing).every((shared) => shared === false));
+});
+
+test("a cue can be an event or something you do", () => {
+  const read = { title: "Read", targetMinutes: 20, location: null };
+  assert.equal(describePlan({ ...read, cue: "breakfast" }), "After breakfast, I'll read for 20 minutes.");
+  assert.equal(describePlan({ ...read, cue: "After breakfast" }), "After breakfast, I'll read for 20 minutes.");
+  assert.equal(describePlan({ ...read, cue: "I get home" }), "After I get home, I'll read for 20 minutes.");
+  assert.equal(describePlan({ ...read, cue: "getting home" }), "After getting home, I'll read for 20 minutes.");
+  assert.equal(cuePrefix("my last class"), "After");
+  assert.equal(cuePrefix("bring the kids to school"), "After I");
+  assert.equal(cuePrefix("work out"), "After I");
 });

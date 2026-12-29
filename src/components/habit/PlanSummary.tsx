@@ -18,7 +18,7 @@ export default function PlanSummary({ plan }: Props) {
       <p className="text-lg font-semibold leading-snug text-gray-900">{describePlan(plan)}</p>
       <p className="mt-1.5 text-sm text-gray-600">{describeSchedule(plan)}{reminder && `. ${reminder}.`}</p>
       {(plan.minimumAction || plan.backupPlan) && (
-        <div className="mt-3 space-y-1.5 border-t border-green-200/60 pt-3 text-sm text-gray-700">
+        <div className="mt-3 space-y-1.5 border-t border-gray-200 pt-3 text-sm text-gray-700">
           {plan.backupPlan && (
             <p>
               If that doesn't work out, I'll <span className="font-semibold text-gray-900">{plan.backupPlan}</span>

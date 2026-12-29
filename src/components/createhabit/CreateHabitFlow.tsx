@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft } from "lucide-react";
-import { Link } from "react-router-dom";
 
 import Button from "../dashboard/ui/Button";
 import Select from "../dashboard/ui/Select";
@@ -21,10 +20,15 @@ import { CATEGORY_OPTIONS, guessCategory } from "./suggestions";
 import { EMPTY_PLAN, tidyPlan } from "../../utils/plan";
 import { readStarterHabit } from "../../utils/starterHabit";
 import type { ApiError } from "../../api/errors";
+import type { HabitDraft } from "../../utils/habitDraft";
 import type { HabitCategory, HabitPlan } from "../../types";
 
 interface Props {
-  onSave: (plan: HabitPlan, withStages: boolean) => void;
+  /** Answers to carry on from. */
+  initial: HabitDraft | null;
+  /** Called with everything filled in so far. */
+  onChange: (draft: HabitDraft) => void;
+  onSave: (draft: HabitDraft) => void;
   isSaving: boolean;
   error: ApiError | null;
   onClearError: () => void;
@@ -38,14 +42,16 @@ const PLENTY = 3;
 const STEPS = ["What", "When", "Your plan"];
 
 /** Three short steps: the action, when it fits, then the plan read back with a few optional extras. */
-export default function CreateHabitFlow({ onSave, isSaving, error, onClearError, activeHabits }: Props) {
-  const [step, setStep] = useState(0);
-  const [plan, setPlan] = useState<HabitPlan>(() => ({ ...EMPTY_PLAN, title: readStarterHabit() }));
-  const [withStages, setWithStages] = useState(false);
+export default function CreateHabitFlow({ initial, onChange, onSave, isSaving, error, onClearError, activeHabits }: Props) {
+  const [step, setStep] = useState(initial?.step ?? 0);
+  const [plan, setPlan] = useState<HabitPlan>(() => initial?.plan ?? { ...EMPTY_PLAN, title: readStarterHabit() });
+  const [withStages, setWithStages] = useState(initial?.withStages ?? false);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
 
   const change = (changes: Partial<HabitPlan>) => setPlan((current) => ({ ...current, ...changes }));
+
+  useEffect(() => onChange({ plan, withStages, step }), [onChange, plan, withStages, step]);
 
   // Bring keyboard and screen reader users along when the step changes.
   useEffect(() => {
@@ -70,7 +76,7 @@ export default function CreateHabitFlow({ onSave, isSaving, error, onClearError,
     e.preventDefault();
     if (!canContinue || isSaving) return;
     if (step < STEPS.length - 1) goTo(step + 1);
-    else onSave({ ...tidyPlan(plan), category }, withStages);
+    else onSave({ plan: { ...tidyPlan(plan), category }, withStages, step });
   };
 
   return (
@@ -112,7 +118,7 @@ export default function CreateHabitFlow({ onSave, isSaving, error, onClearError,
 
         {step === 2 && (
           <>
-            <div className="rounded-2xl bg-green-50 p-5">
+            <div className="rounded-2xl bg-gray-50 p-5">
               <PlanSummary plan={plan} />
             </div>
 
@@ -167,14 +173,7 @@ export default function CreateHabitFlow({ onSave, isSaving, error, onClearError,
 
         {error && (
           <p role="alert" className="text-sm text-red-600">
-            {error.kind === "unauthenticated" ? (
-              <>
-                {error.message}{" "}
-                <Link to="/signin" className="font-semibold underline">
-                  Sign in
-                </Link>
-              </>
-            ) : withStages && error.kind === "server" ? (
+            {withStages && error.kind === "server" ? (
               "We couldn't draft your stages just now. Try again, or untick “Start smaller and build up” and save the plan as it is."
             ) : (
               error.message

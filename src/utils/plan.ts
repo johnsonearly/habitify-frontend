@@ -53,7 +53,7 @@ export const describeReminder = ({ plannedAt, reminderMinutesBefore }: Pick<Habi
 };
 
 /** Lowercases the first letter unless the word looks like an acronym ("DIY"). */
-const midSentence = (text: string) => (/^[A-Z][A-Z]/.test(text) ? text : text.charAt(0).toLowerCase() + text.slice(1));
+export const midSentence = (text: string) => (/^[A-Z][A-Z]/.test(text) ? text : text.charAt(0).toLowerCase() + text.slice(1));
 
 const PLACE_PREPOSITION = /^(at|in|on|by|near|outside|inside|around|wherever|anywhere)\b/i;
 
@@ -64,7 +64,22 @@ export const describePlace = (location: string): string => {
 };
 
 /** People often type the "After I" that is already printed next to the field. */
-export const cleanCue = (cue: string): string => cue.trim().replace(/^(after|when|once)\s+i\s+/i, "").replace(/[.,]+$/, "");
+export const cleanCue = (cue: string): string =>
+  cue.trim().replace(/^((after|when|once)\s+)?(i\s+)?/i, "").replace(/[.,]+$/, "");
+
+// "breakfast", "my last class", "getting home": these follow "After", not "After I".
+const EVENT = /^(breakfast|brunch|lunch|dinner|supper|tea|coffee|work|school|class|church|prayers?|practice|training)$/i;
+const MY_EVENT = /^(my|our|the|a|an)\s/i;
+const DOING = /^(?!(bring|sing|ring|swing|string|fling)\b)[a-z]+ing\b/i;
+
+/** The words that go before a cue: "After I" finish breakfast, but "After" breakfast. */
+export const cuePrefix = (cue: string): "After" | "After I" => {
+  const text = cleanCue(cue);
+  return EVENT.test(text) || MY_EVENT.test(text) || DOING.test(text) ? "After" : "After I";
+};
+
+/** "After I finish breakfast" or "After breakfast" */
+export const describeCue = (cue: string): string => `${cuePrefix(cue)} ${midSentence(cleanCue(cue))}`;
 
 type PlanParts = Pick<HabitPlan, "title" | "targetMinutes"> & { cue: string | null; location: string | null };
 
@@ -80,8 +95,7 @@ export const describeAction = ({ title, targetMinutes, location }: PlanParts): s
 
 /** "After I finish breakfast, I'll read for 20 minutes at home." */
 export const describePlan = (plan: PlanParts): string => {
-  const cue = plan.cue && midSentence(cleanCue(plan.cue));
-  return cue ? `After I ${cue}, I'll ${describeAction(plan)}.` : `I'll ${describeAction(plan)}.`;
+  return plan.cue && cleanCue(plan.cue) ? `${describeCue(plan.cue)}, I'll ${describeAction(plan)}.` : `I'll ${describeAction(plan)}.`;
 };
 
 export const REASON_LABELS: Record<MissReason, string> = {

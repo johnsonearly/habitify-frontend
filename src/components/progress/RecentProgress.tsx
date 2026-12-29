@@ -17,7 +17,7 @@ const comparison = (now: ProgressCount, before: ProgressCount): string | null =>
 export default function RecentProgress({ stats }: { stats: DashboardStats }) {
   const note = comparison(stats.last7Days, stats.previous7Days);
   return (
-    <section>
+    <section data-tour="progress">
       <SectionHeading title="Last 7 days" />
       <Panel className="p-5 sm:p-6">
         <PlannedCount count={stats.last7Days} empty="Your first check-in will show up here." />

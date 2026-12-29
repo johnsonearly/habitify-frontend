@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 
 import { getMySquads } from "../api/services/squads.service";
-import { toApiError } from "../api/errors";
+import { queryError, toApiError } from "../api/errors";
 import { queryKeys } from "./queryKeys";
 import type { Squad } from "../types";
 
@@ -11,7 +11,7 @@ export const useSquads = () => {
   return {
     squads: query.data ?? [],
     isLoading: query.isPending,
-    error: query.error ? toApiError(query.error) : null,
+    error: queryError(query),
     refetch: query.refetch,
   };
 };

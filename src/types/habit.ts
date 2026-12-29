@@ -12,7 +12,8 @@ export type MissReason =
   | "NO_LONGER_WANT"
   | "NOT_MOTIVATED" // no longer offered; older answers still use it
   | "OTHER";
-export type DayState = CheckInStatus | "REST" | "PAUSED" | "UPCOMING" | "NO_RECORD";
+/** NOT_STARTED and STOPPED are outside the habit's life. REST is a day within it with nothing planned. */
+export type DayState = CheckInStatus | "NOT_STARTED" | "STOPPED" | "REST" | "PAUSED" | "UPCOMING" | "NO_RECORD";
 export type HabitCategory =
   | "HEALTH_FITNESS"
   | "MENTAL_WELLNESS"
@@ -34,7 +35,7 @@ export interface HabitPlan {
   targetMinutes: number;
   scheduledDays: DayOfWeek[];
   preferredTime: PreferredTime | null;
-  /** Completes "After I ...", e.g. "finish breakfast". */
+  /** Completes "After I ...", e.g. "finish breakfast", or "After ...", e.g. "breakfast". See describeCue. */
   cue: string;
   location: string;
   /** The small version for difficult days. */

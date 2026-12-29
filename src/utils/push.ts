@@ -1,6 +1,7 @@
+import { registerWorker } from "./pwa";
 import { deletePushSubscription, savePushSubscription, sendTestPush } from "../api/services/notifications.service";
 
-// Browser notifications (Web Push). The service worker in public/sw.js shows them.
+// Browser notifications (Web Push). The service worker (src/sw.ts) shows them.
 
 export const pushSupported = (): boolean =>
   "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
@@ -46,7 +47,7 @@ const subscribe = async (registration: ServiceWorkerRegistration, publicKey: str
 export const turnPushOn = async (publicKey: string): Promise<"on" | "denied" | "dismissed"> => {
   const permission = await Notification.requestPermission();
   if (permission !== "granted") return permission === "denied" ? "denied" : "dismissed";
-  await navigator.serviceWorker.register("/sw.js");
+  await registerWorker();
   const registration = await navigator.serviceWorker.ready;
   const subscription = await subscribe(registration, publicKey);
   try {

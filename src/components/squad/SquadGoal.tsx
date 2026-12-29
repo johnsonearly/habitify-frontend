@@ -95,7 +95,7 @@ export default function SquadGoal({ squad }: { squad: Squad }) {
                   ? `You got there together: ${weeklyDone} sessions this week.`
                   : `${weeklyDone} of ${weeklyTarget} sessions together this week. Counts people who share theirs.`}
               </p>
-              <ProgressBar value={Math.min(weeklyDone, weeklyTarget)} max={weeklyTarget} className="mt-2.5 h-2" />
+              <ProgressBar value={Math.min(weeklyDone, weeklyTarget)} max={weeklyTarget} label="Squad goal this week" className="mt-2.5 h-2" />
             </>
           )}
         </div>

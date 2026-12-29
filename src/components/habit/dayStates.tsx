@@ -8,10 +8,13 @@ const STATES: Record<DayState, { label: string; className: string; icon?: typeof
   MINIMUM: { label: "small version done", className: "border-2 border-green-600 bg-white text-green-700", icon: Check },
   PAUSED: { label: "paused", className: "bg-gray-100 text-gray-500", icon: Pause },
   SKIPPED: { label: "skipped", className: "bg-gray-200 text-gray-600", icon: Minus },
-  RESCHEDULED: { label: "moved to another day", className: "bg-green-100 text-green-700", icon: ArrowRight },
-  NO_RECORD: { label: "planned, nothing recorded", className: "border-2 border-gray-300" },
-  UPCOMING: { label: "planned", className: "border-2 border-dashed border-green-600" },
+  RESCHEDULED: { label: "moved to another day", className: "bg-gray-200 text-gray-600", icon: ArrowRight },
+  NO_RECORD: { label: "planned, nothing recorded", className: "border-2 border-gray-400" },
+  UPCOMING: { label: "planned", className: "border-2 border-dashed border-gray-300" },
   REST: { label: "nothing planned", className: "bg-gray-100" },
+  // Outside the habit's life there is nothing to mark, so the space stays empty.
+  NOT_STARTED: { label: "before this habit started", className: "" },
+  STOPPED: { label: "after this habit was stopped", className: "" },
 };
 
 export function DayMark({ state, size = "sm" }: { state: DayState; size?: "sm" | "md" }) {
@@ -26,7 +29,7 @@ export function DayMark({ state, size = "sm" }: { state: DayState; size?: "sm" |
   );
 }
 
-const LEGEND_ORDER: DayState[] = ["COMPLETED", "MINIMUM", "SKIPPED", "RESCHEDULED", "PAUSED", "NO_RECORD", "UPCOMING"];
+const LEGEND_ORDER: DayState[] = ["COMPLETED", "MINIMUM", "SKIPPED", "RESCHEDULED", "PAUSED", "NO_RECORD", "UPCOMING", "REST"];
 
 /** Explains only the marks that are actually on screen. */
 export function DayLegend({ days }: { days: HabitDay[] }) {

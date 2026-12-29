@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { getHabitProgress } from "../api/services/habits.service";
-import { toApiError } from "../api/errors";
+import { queryError } from "../api/errors";
 import { queryKeys } from "./queryKeys";
 
 export const useHabitProgress = (habitId: string) => {
@@ -9,7 +9,7 @@ export const useHabitProgress = (habitId: string) => {
   return {
     progress: query.data ?? null,
     isLoading: query.isPending,
-    error: query.error ? toApiError(query.error) : null,
+    error: queryError(query),
     refetch: query.refetch,
   };
 };

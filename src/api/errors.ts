@@ -54,6 +54,13 @@ export const toApiError = (error: unknown): ApiError => {
   return new ApiError("unknown");
 };
 
+/** What to say about a query. Losing the connection doesn't make what is already on screen wrong, so that stays. */
+export const queryError = (query: { data: unknown; error: unknown }): ApiError | null => {
+  if (!query.error) return null;
+  const error = toApiError(query.error);
+  return query.data !== undefined && error.kind === "network" ? null : error;
+};
+
 /** Whether a failed query is worth retrying automatically (auth problems and 404s are not). */
 export const isRetryable = (error: unknown): boolean => {
   const { kind } = toApiError(error);

@@ -8,10 +8,12 @@ export const ENDPOINTS = {
     refresh: "/auth/refresh",
     providers: "/auth/providers",
     google: "/oauth2/authorization/google",
+    googleSignUp: "/auth/google/sign-up",
   },
   user: {
     profile: "/api/v1/user/profile",
     events: "/api/v1/user/events",
+    guide: "/api/v1/user/guide",
     connectGoogle: "/api/v1/user/google/connect",
   },
   habit: {
@@ -20,6 +22,7 @@ export const ENDPOINTS = {
     create: "/api/v1/habit/create-habit",
     generate: "/api/v1/habit/generate-habits",
     checkIn: "/api/v1/habit/check-in",
+    undoCheckIn: (id: string) => `/api/v1/habit/${id}/check-in`,
     update: (id: string) => `/api/v1/habit/update-habit/${id}`,
     progress: (id: string) => `/api/v1/habit/${id}/progress`,
     skip: (id: string) => `/api/v1/habit/${id}/skip`,

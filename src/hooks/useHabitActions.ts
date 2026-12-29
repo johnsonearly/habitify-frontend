@@ -1,15 +1,16 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 
-import { checkInToHabit, pauseHabit, rescheduleHabit, resumeHabit, skipHabit } from "../api/services/habits.service";
+import { checkInToHabit, pauseHabit, rescheduleHabit, resumeHabit, skipHabit, undoCheckIn } from "../api/services/habits.service";
 import { toApiError } from "../api/errors";
-import { formatDay } from "../utils/date";
+import { formatDay, todayIso } from "../utils/date";
+import { cancelPending, keepForLater } from "./usePendingCheckIns";
 import { queryKeys } from "./queryKeys";
 import type { HabitDTO, MissReason } from "../types";
 
 type Action =
   | { type: "check-in"; habitId: string; minimum: boolean }
-  | { type: "pause" | "resume"; habitId: string }
+  | { type: "undo" | "pause" | "resume"; habitId: string }
   | { type: "skip"; habitId: string; date: string; reason?: MissReason }
   | { type: "reschedule"; habitId: string; date: string; to: string; reason?: MissReason };
 
@@ -17,6 +18,8 @@ const run = (action: Action): Promise<HabitDTO> => {
   switch (action.type) {
     case "check-in":
       return checkInToHabit(action.habitId, action.minimum);
+    case "undo":
+      return undoCheckIn(action.habitId);
     case "pause":
       return pauseHabit(action.habitId);
     case "resume":
@@ -26,6 +29,13 @@ const run = (action: Action): Promise<HabitDTO> => {
     case "reschedule":
       return rescheduleHabit(action.habitId, action.date, action.to, action.reason);
   }
+};
+
+/** Undoing goes back to what the check-in replaced, so say what that was. */
+const undone = (habit: HabitDTO) => {
+  if (habit.todayStatus === "MINIMUM") return "Undone. Your small version still counts.";
+  if (habit.todayStatus === "SKIPPED") return "Undone. Today is marked as skipped again.";
+  return "Check-in undone. You can check in again any time today.";
 };
 
 /**
@@ -38,6 +48,11 @@ export const useHabitActions = () => {
 
   const mutation = useMutation({
     mutationFn: run,
+    // The answer already has the new numbers for this habit, so show them while the rest is refetched.
+    onSuccess: (habit) =>
+      queryClient.setQueryData<HabitDTO[]>(queryKeys.habits, (habits) =>
+        habits?.map((h) => (h.habitId === habit.habitId ? habit : h)),
+      ),
     onSettled: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.habitData }),
@@ -47,14 +62,22 @@ export const useHabitActions = () => {
       ]),
   });
 
-  const perform = async (action: Action, success: string): Promise<boolean> => {
+  const perform = async (action: Action, success: string | ((habit: HabitDTO) => string)): Promise<boolean> => {
+    const day = todayIso(); // a slow answer can arrive after midnight
     try {
-      await mutation.mutateAsync(action);
-      toast.success(success);
+      const habit = await mutation.mutateAsync(action);
+      toast.success(typeof success === "string" ? success : success(habit));
       return true;
     } catch (error) {
       const apiError = toApiError(error);
-      if (apiError.kind === "conflict") toast("That day was already recorded. You're all caught up.");
+      if (apiError.kind === "network" && action.type === "check-in") {
+        keepForLater(action.habitId, action.minimum, day);
+        toast("No connection. This check-in waits on this device and isn't saved yet.");
+        return false;
+      }
+      if (apiError.kind === "conflict") {
+        toast(action.type === "undo" ? "There was nothing left to undo." : "That day was already recorded. You're all caught up.");
+      }
       else toast.error(apiError.message);
       return false;
     }
@@ -66,6 +89,9 @@ export const useHabitActions = () => {
         { type: "check-in", habitId, minimum },
         minimum ? "Small version done. You kept it going." : "Checked in. Nicely done.",
       ),
+    undoCheckIn: (habitId: string) => perform({ type: "undo", habitId }, undone),
+    /** Takes back a check-in that is still waiting for a connection. */
+    cancelPending,
     pause: (habitId: string) => perform({ type: "pause", habitId }, "Paused. Pick it up whenever you like."),
     resume: (habitId: string) => perform({ type: "resume", habitId }, "Welcome back to it."),
     skip: (habitId: string, date: string, reason?: MissReason, message = "Noted. On to the next one.") =>

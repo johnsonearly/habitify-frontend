@@ -1,15 +1,26 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 
 type DatePickerProps = {
   value: string;
   onChange: (date: string) => void;
+  /** The latest day that can be picked, as "YYYY-MM-DD". */
+  max: string;
+  labelledBy: string;
+  describedBy: string;
+  invalid: boolean;
 };
 
 export default function DatePicker({
   value,
   onChange,
+  max,
+  labelledBy,
+  describedBy,
+  invalid,
 }: DatePickerProps) {
-  const today = new Date();
+  const valueId = useId();
+  const [maxYear, maxMonth] = max.split("-").map(Number);
+  const latestMonth = new Date(maxYear, maxMonth - 1, 1);
 
   const [isOpen, setIsOpen] = useState(false);
 
@@ -18,11 +29,11 @@ export default function DatePicker({
   >("days");
 
   const [currentMonth, setCurrentMonth] = useState(
-    value ? new Date(`${value}T00:00:00`) : today
+    value ? new Date(`${value}T00:00:00`) : latestMonth
   );
 
   const [yearStart, setYearStart] = useState(
-    Math.floor(today.getFullYear() / 10) * 10
+    Math.floor(maxYear / 10) * 10
   );
 
   const daysInMonth = new Date(
@@ -70,15 +81,14 @@ export default function DatePicker({
       1
     );
 
-    if (next <= today) {
+    if (next <= latestMonth) {
       setCurrentMonth(next);
     }
   };
 
   const selectYear = (year: number) => {
-    setCurrentMonth(
-      new Date(year, currentMonth.getMonth(), 1)
-    );
+    const month = new Date(year, currentMonth.getMonth(), 1);
+    setCurrentMonth(month > latestMonth ? latestMonth : month);
 
     setCalendarView("months");
   };
@@ -90,7 +100,7 @@ export default function DatePicker({
       1
     );
 
-    if (selectedMonth > today) return;
+    if (selectedMonth > latestMonth) return;
 
     setCurrentMonth(selectedMonth);
     setCalendarView("days");
@@ -103,7 +113,7 @@ export default function DatePicker({
       day
     );
 
-    if (selectedDate > today) return;
+    if (formatDate(selectedDate) > max) return;
 
     onChange(formatDate(selectedDate));
 
@@ -127,13 +137,19 @@ export default function DatePicker({
       {/* Input */}
       <button
         type="button"
+        aria-expanded={isOpen}
+        aria-labelledby={`${labelledBy} ${valueId}`}
+        aria-describedby={describedBy}
         onClick={() => {
           setIsOpen(!isOpen);
           setCalendarView("days");
         }}
-        className="flex h-11 w-full items-center justify-between rounded-lg border border-zinc-200 bg-zinc-50/50 px-3.5 text-left text-sm outline-none transition-all duration-200 hover:border-zinc-300 focus:border-zinc-900 focus:bg-white"
+        className={`flex h-11 w-full items-center justify-between rounded-lg border bg-zinc-50/50 px-3.5 text-left text-sm outline-none transition-all duration-200 focus:border-zinc-900 focus:bg-white ${
+          invalid ? "border-red-400" : "border-zinc-200 hover:border-zinc-300"
+        }`}
       >
         <span
+          id={valueId}
           className={
             value ? "text-zinc-900" : "text-zinc-400"
           }
@@ -168,6 +184,7 @@ export default function DatePicker({
                 <button
                   type="button"
                   onClick={previousMonth}
+                  aria-label="Previous month"
                   className="flex h-8 w-8 items-center justify-center rounded-md text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900"
                 >
                   ←
@@ -202,9 +219,10 @@ export default function DatePicker({
                 <button
                   type="button"
                   onClick={nextMonth}
+                  aria-label="Next month"
                   disabled={
-                    currentYear === today.getFullYear() &&
-                    currentMonthIndex === today.getMonth()
+                    currentYear === maxYear &&
+                    currentMonthIndex === maxMonth - 1
                   }
                   className="flex h-8 w-8 items-center justify-center rounded-md text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 disabled:opacity-30"
                 >
@@ -254,24 +272,18 @@ export default function DatePicker({
                     const isSelected =
                       value === dateValue;
 
-                    const isToday =
-                      date.toDateString() ===
-                      today.toDateString();
-
-                    const isFuture = date > today;
+                    const isTooLate = dateValue > max;
 
                     return (
                       <button
                         key={day}
                         type="button"
-                        disabled={isFuture}
+                        disabled={isTooLate}
                         onClick={() => selectDate(day)}
                         className={`flex h-9 w-full items-center justify-center rounded-md text-sm transition ${
                           isSelected
                             ? "bg-zinc-900 font-medium text-white"
-                            : isToday
-                            ? "font-semibold text-zinc-900 ring-1 ring-zinc-300"
-                            : isFuture
+                            : isTooLate
                             ? "cursor-not-allowed text-zinc-200"
                             : "text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900"
                         }`}
@@ -323,20 +335,20 @@ export default function DatePicker({
                       { month: "short" }
                     );
 
-                    const isFuture = month > today;
+                    const isTooLate = month > latestMonth;
 
                     return (
                       <button
                         key={index}
                         type="button"
-                        disabled={isFuture}
+                        disabled={isTooLate}
                         onClick={() =>
                           selectMonth(index)
                         }
                         className={`rounded-lg py-3 text-sm transition ${
                           index === currentMonthIndex
                             ? "bg-zinc-900 font-medium text-white"
-                            : isFuture
+                            : isTooLate
                             ? "cursor-not-allowed text-zinc-200"
                             : "text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900"
                         }`}
@@ -359,6 +371,7 @@ export default function DatePicker({
                   onClick={() =>
                     setYearStart(yearStart - 10)
                   }
+                  aria-label="Earlier years"
                   className="flex h-8 w-8 items-center justify-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
                 >
                   ←
@@ -371,12 +384,12 @@ export default function DatePicker({
                 <button
                   type="button"
                   disabled={
-                    yearStart + 10 >
-                    today.getFullYear()
+                    yearStart + 10 > maxYear
                   }
                   onClick={() =>
                     setYearStart(yearStart + 10)
                   }
+                  aria-label="Later years"
                   className="flex h-8 w-8 items-center justify-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 disabled:opacity-30"
                 >
                   →
@@ -389,8 +402,7 @@ export default function DatePicker({
                   (_, index) => {
                     const year = yearStart + index;
 
-                    const isFuture =
-                      year > today.getFullYear();
+                    const isTooLate = year > maxYear;
 
                     const isSelected =
                       year === currentYear;
@@ -399,14 +411,14 @@ export default function DatePicker({
                       <button
                         key={year}
                         type="button"
-                        disabled={isFuture}
+                        disabled={isTooLate}
                         onClick={() =>
                           selectYear(year)
                         }
                         className={`rounded-lg py-3 text-sm transition ${
                           isSelected
                             ? "bg-zinc-900 font-medium text-white"
-                            : isFuture
+                            : isTooLate
                             ? "cursor-not-allowed text-zinc-200"
                             : "text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900"
                         }`}

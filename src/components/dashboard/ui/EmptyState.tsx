@@ -11,8 +11,8 @@ export default function EmptyState({ title, description, icon: Icon, action }: P
   return (
     <div className="flex flex-col items-center px-6 py-12 text-center">
       {Icon && (
-        <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-2xl bg-green-100">
-          <Icon className="h-5 w-5 text-green-700" aria-hidden="true" />
+        <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-2xl bg-gray-100">
+          <Icon className="h-5 w-5 text-gray-500" aria-hidden="true" />
         </div>
       )}
       <p className="text-base font-bold text-gray-900">{title}</p>

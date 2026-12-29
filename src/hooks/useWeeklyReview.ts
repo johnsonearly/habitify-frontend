@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { getWeeklyReview, saveWeeklyReview } from "../api/services/habits.service";
-import { toApiError } from "../api/errors";
+import { queryError, toApiError } from "../api/errors";
 import { queryKeys } from "./queryKeys";
 
 export const useWeeklyReview = (week: string | null) => {
@@ -20,7 +20,7 @@ export const useWeeklyReview = (week: string | null) => {
   return {
     review: query.data ?? null,
     isLoading: query.isPending,
-    error: query.error ? toApiError(query.error) : null,
+    error: queryError(query),
     refetch: query.refetch,
     save: save.mutateAsync,
     isSaving: save.isPending,

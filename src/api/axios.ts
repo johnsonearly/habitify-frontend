@@ -1,5 +1,6 @@
 import axios from "axios";
 import { useAuthStore } from "../store/useAuthStore";
+import { setReachable } from "../hooks/useConnected";
 import { ENDPOINTS } from "./endpoints";
 
 // Live, the website's own address: vercel.json passes these paths on to the backend. That keeps the sign-in
@@ -30,15 +31,21 @@ api.interceptors.request.use(
 
 // 2. Response Interceptor: Handle automatic silent token refreshing
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    setReachable(true);
+    return response;
+  },
   async (error) => {
+    setReachable(Boolean(error.response));
     const originalRequest = error.config;
 
     // A 401 from /auth means wrong credentials, not an expired token: nothing to refresh.
     const isAuthCall = originalRequest?.url?.startsWith("/auth/");
+    // Someone who isn't signed in here has no session to renew. A cookie can outlive a sign-out made offline.
+    const hadSession = localStorage.getItem("access_token") !== null;
 
     // Check if the error is 401 (Expired Access Token) and we haven't already tried to refresh
-    if (error.response?.status === 401 && !isAuthCall && !originalRequest._retry) {
+    if (error.response?.status === 401 && !isAuthCall && hadSession && !originalRequest._retry) {
       originalRequest._retry = true;
 
       try {
@@ -62,7 +69,11 @@ api.interceptors.response.use(
 
         // Re-run the original API call seamlessly
         return api(originalRequest);
-      } catch {
+      } catch (refreshError) {
+        // Only the backend can end a session. If it couldn't be reached, the person is still signed in.
+        const status = axios.isAxiosError(refreshError) ? refreshError.response?.status : undefined;
+        if (status !== 401 && status !== 403) return Promise.reject(refreshError);
+
         console.error("[Axios Interceptor] Refresh token expired or invalid. Evicting user session.");
         
         // Both tokens are dead. Wipe frontend storage completely and log out.

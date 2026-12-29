@@ -1,6 +1,9 @@
 import api from "../axios";
 import { ENDPOINTS } from "../endpoints";
 import { unwrap } from "../unwrap";
+import { todayIso } from "../../utils/date";
+import { saveDay } from "../../utils/offlineDay";
+import { currentUsername } from "../../utils/session";
 import type {
   DashboardStats,
   HabitDTO,
@@ -14,8 +17,11 @@ import type {
 
 /** The signed-in user's active habits (an empty list is a valid answer). */
 export const getActiveHabits = async (): Promise<HabitDTO[]> => {
+  const username = currentUsername();
   const response = await api.get<SuccessResponse<HabitDTO[]>>(ENDPOINTS.habit.myActive);
-  return unwrap(response.data);
+  const habits = unwrap(response.data);
+  if (currentUsername() === username) saveDay(username, todayIso(), habits);
+  return habits;
 };
 
 /** Totals across all of the user's habits. */
@@ -80,10 +86,17 @@ export const saveWeeklyReview = async (reflection: WeeklyReflection): Promise<We
 
 /**
  * Records today, as a full session or as the small version. Repeating either is refused with a 409, but a
- * small version can still be turned into a full one.
+ * small version can still be turned into a full one. `date` is for check-ins that waited for a connection: the
+ * backend refuses it once that day is over.
  */
-export const checkInToHabit = async (habitId: string, minimum = false): Promise<HabitDTO> => {
-  const response = await api.post<SuccessResponse<HabitDTO>>(ENDPOINTS.habit.checkIn, { habitId, minimum });
+export const checkInToHabit = async (habitId: string, minimum = false, date?: string): Promise<HabitDTO> => {
+  const response = await api.post<SuccessResponse<HabitDTO>>(ENDPOINTS.habit.checkIn, { habitId, minimum, date });
+  return unwrap(response.data);
+};
+
+/** Takes back today's check-in, with its XP and streak. Refused with a 409 when there is none. */
+export const undoCheckIn = async (habitId: string): Promise<HabitDTO> => {
+  const response = await api.delete<SuccessResponse<HabitDTO>>(ENDPOINTS.habit.undoCheckIn(habitId));
   return unwrap(response.data);
 };
 

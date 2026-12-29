@@ -1,3 +1,4 @@
+import { Plus } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import FirstHabit from "./FirstHabit";
@@ -30,9 +31,12 @@ export default function HabitPageContent({ habits, isLoading, error, onRetry, ac
         title="Your habits"
         subtitle={isLoading ? "Getting your habits ready..." : error ? "" : subtitle(habits)}
         action={
-          <Link to="/create-habit" className={buttonClass("secondary")}>
-            New habit
-          </Link>
+          (isLoading || error || habits.length > 0) && (
+            <Link to="/create-habit" className={buttonClass("primary")}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Add habit
+            </Link>
+          )
         }
       />
 

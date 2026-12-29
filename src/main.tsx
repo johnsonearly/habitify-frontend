@@ -6,7 +6,18 @@ import { Toaster } from "react-hot-toast"
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "./api/queryClient";
 
+import { watchPending } from "./hooks/usePendingCheckIns";
+import { finishSignOut } from "./store/useAuthStore";
+import { watchInstall } from "./utils/install";
+import { startPwa } from "./utils/pwa";
+
 import "./index.css";
+
+void finishSignOut();
+window.addEventListener("online", () => void finishSignOut());
+watchInstall();
+watchPending();
+void startPwa();
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

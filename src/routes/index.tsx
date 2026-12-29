@@ -18,6 +18,9 @@ import NotificationsPage from "../pages/Notifications/NotificationsPage";
 import WeeklyReviewPage from "../pages/Review/WeeklyReviewPage";
 import SettingsPage from "../pages/Settings/SettingsPage";
 import CreateHabitPage from "../pages/HabitPage";
+import WelcomePage from "../pages/WelcomePage";
+import ExplorePage from "../pages/ExplorePage";
+import NewVersion from "../components/app/NewVersion";
 
 
 const GlobalLayout = () => {
@@ -55,6 +58,7 @@ const GlobalLayout = () => {
     <>
       {showLoader && <PageLoader isExiting={isExiting} />}
       <Outlet />
+      <NewVersion />
     </>
   );
 };
@@ -75,6 +79,14 @@ export const router = createBrowserRouter([
       {
         path: "signin",
         element: <SignInPage />,
+      },
+      {
+        path: "welcome",
+        element: <WelcomePage />,
+      },
+      {
+        path: "explore",
+        element: <ExplorePage />,
       },
       {
         path: "oauth/callback",

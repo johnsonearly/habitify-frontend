@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-import DailyProgress from "./DailyProgress";
 import LoadError from "./ui/LoadError";
 import Panel from "./ui/Panel";
 import SectionHeading from "./ui/SectionHeading";
@@ -20,8 +19,8 @@ interface Props {
   empty: ReactNode;
   /** Adds the schedule, last week and next day to each row. */
   detailed?: boolean;
-  /** Shows how far through today's habits the user is. */
-  showDayProgress?: boolean;
+  /** Says how many are done today. */
+  showDone?: boolean;
 }
 
 /** Placeholder rows keep the panel the same height while habits load. */
@@ -48,20 +47,14 @@ export default function HabitSection({
   heading,
   empty,
   detailed = false,
-  showDayProgress = false,
+  showDone = false,
 }: Props) {
   const done = habits.filter((habit) => habit.completedToday).length;
-  const showProgress = showDayProgress && !isLoading && !error && habits.length > 0;
+  const showCount = showDone && !isLoading && !error && habits.length > 0;
 
   return (
-    <section>
-      <SectionHeading title={heading} meta={showProgress && `${done} of ${habits.length} done`} />
-
-      {showProgress && (
-        <div className="mb-4">
-          <DailyProgress done={done} total={habits.length} />
-        </div>
-      )}
+    <section data-tour="today">
+      <SectionHeading title={heading} meta={showCount && `${done} of ${habits.length} done`} />
 
       <Panel className="overflow-hidden">
         {isLoading ? (

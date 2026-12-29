@@ -5,11 +5,28 @@ import { queryClient } from "../api/queryClient.ts";
 import type { AuthResponse, UserData } from "../types/auth.ts";
 import { AxiosError } from "axios";
 import { claimBrowser, releaseBrowser } from "../utils/push.ts";
+import { dropPending, reloadPending, sendPending } from "../hooks/usePendingCheckIns.ts";
+import { forgetDays } from "../utils/offlineDay.ts";
+import { clearDraft } from "../utils/habitDraft.ts";
+import { clearStarterHabit } from "../utils/starterHabit.ts";
+
+// Set when the backend couldn't be told about a sign-out, so its session cookie is still in this browser.
+const UNFINISHED = "squadup:unfinished-sign-out";
+
+/** Ends a session that was signed out of without a connection. Runs on opening and when the connection returns. */
+export const finishSignOut = async (): Promise<void> => {
+  if (!localStorage.getItem(UNFINISHED) || localStorage.getItem("access_token")) return;
+  await api.post("/auth/logout").then(() => localStorage.removeItem(UNFINISHED), () => {});
+};
 
 const startSession = (accessToken: string) => {
+  localStorage.removeItem(UNFINISHED); // signing in replaced the old cookie
   // Someone else may have been signed in here before.
   queryClient.clear();
+  forgetDays();
   localStorage.setItem("access_token", accessToken);
+  reloadPending();
+  void sendPending();
   void claimBrowser().catch(() => {});
 };
 
@@ -22,6 +39,8 @@ interface AuthState {
   loginUser: (credentials: Omit<UserData, "email">) => Promise<{ success: boolean }>;
   /** Google sign-in leaves the session in a cookie; this trades it for an access token. */
   finishGoogleSignIn: () => Promise<{ success: boolean }>;
+  /** Finishes a new Google account. The backend remembers who they are in a short-lived cookie. */
+  registerWithGoogle: (dateOfBirth: string) => Promise<{ success: boolean }>;
   logoutUser: () => Promise<void>;
   clearAuth: () => void;
 }
@@ -94,22 +113,43 @@ loginUser: async (credentials) => {
     }
   },
 
+  registerWithGoogle: async (dateOfBirth) => {
+    set({ isLoading: true, error: null });
+    try {
+      const response = await api.post<{ accessToken: string }>(ENDPOINTS.auth.googleSignUp, { dateOfBirth });
+      startSession(response.data.accessToken);
+      set({ user: null, isLoading: false });
+      return { success: true };
+    } catch (err) {
+      const message = (err as AxiosError<{ message?: string }>).response?.data?.message;
+      set({ error: message || "We couldn't create your account. Please try again.", isLoading: false });
+      return { success: false };
+    }
+  },
+
   logoutUser: async () => {
     try {
       await releaseBrowser().catch(() => {});
       await api.post("/auth/logout");
     } catch (err) {
+      localStorage.setItem(UNFINISHED, "1");
       console.error("[Zustand Store] Remote logout session clear failed:", err);
     } finally {
       // Always flush the client data layers clean
+      dropPending(); // needs to know who is signed in, so before the token goes
+      forgetDays();
       localStorage.removeItem("access_token");
       queryClient.clear();
+      clearDraft();
+      clearStarterHabit();
       set({ user: null, error: null }); 
     }
   },
 
   clearAuth: () => {
     localStorage.removeItem("access_token");
+    forgetDays();
+    reloadPending();
     set({ user: null, error: "Your session has expired. Please sign in again." });
   }
 }));

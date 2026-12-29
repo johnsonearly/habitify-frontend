@@ -6,7 +6,7 @@ import {
   markNotificationsRead,
   saveNotificationPreferences,
 } from "../api/services/notifications.service";
-import { toApiError } from "../api/errors";
+import { queryError } from "../api/errors";
 import { queryKeys } from "./queryKeys";
 
 export const useNotifications = () => {
@@ -20,7 +20,7 @@ export const useNotifications = () => {
     items: query.data?.items ?? [],
     unread: query.data?.unread ?? 0,
     isLoading: query.isPending,
-    error: query.error ? toApiError(query.error) : null,
+    error: queryError(query),
     refetch: query.refetch,
     markAllRead: read.mutate,
   };
@@ -35,7 +35,7 @@ export const useNotificationPreferences = () => {
   });
   return {
     preferences: query.data ?? null,
-    error: query.error ? toApiError(query.error) : null,
+    error: queryError(query),
     refetch: query.refetch,
     save: save.mutateAsync,
     isSaving: save.isPending,

@@ -6,7 +6,6 @@ export interface DashboardStats {
   activeHabits: number;
   plannedToday: number;
   checkedInToday: number;
-  totalPoints: number;
   last7Days: ProgressCount;
   previous7Days: ProgressCount;
   weeks: HabitWeek[];

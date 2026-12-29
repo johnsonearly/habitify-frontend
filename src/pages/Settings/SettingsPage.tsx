@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from "react";
+import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 
 import Button from "../../components/dashboard/ui/Button";
@@ -7,14 +8,18 @@ import PageHeader from "../../components/dashboard/ui/PageHeader";
 import Panel from "../../components/dashboard/ui/Panel";
 import SectionHeading from "../../components/dashboard/ui/SectionHeading";
 import Select from "../../components/dashboard/ui/Select";
+import { InstallSetting } from "../../components/app/InstallApp";
 import GoogleConnection from "../../components/settings/GoogleConnection";
 import BrowserNotifications from "../../components/settings/BrowserNotifications";
 import { toApiError } from "../../api/errors";
 import { useNotificationPreferences } from "../../hooks/useNotifications";
+import { useDashboardOutlet } from "../../layout/dashboardOutlet";
 import { WEEK } from "../../utils/plan";
 import type { DayOfWeek, NotificationPreferences } from "../../types";
 
 export default function SettingsPage() {
+  const navigate = useNavigate();
+  const { signOut } = useDashboardOutlet();
   const { preferences, error, refetch, save, isSaving } = useNotificationPreferences();
 
   const renderBody = () => {
@@ -41,7 +46,26 @@ export default function SettingsPage() {
     <div className="max-w-3xl space-y-10">
       <PageHeader title="Settings" subtitle="You decide what SquadUp tells you, and when." />
       {renderBody()}
+      <InstallSetting />
+      <section>
+        <SectionHeading title="Help" />
+        <Panel className="p-5 sm:p-6">
+          <p className="max-w-prose text-base leading-relaxed text-gray-700">
+            A short tour points out what's what on your dashboard. You can also read the introduction again, or try things out
+            on sample habits.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Button onClick={() => navigate("/dashboard", { state: { tour: true } })}>Take the tour</Button>
+            <Button onClick={() => navigate("/welcome")}>Read the introduction</Button>
+            <Button onClick={() => navigate("/explore")}>Try the sample</Button>
+          </div>
+        </Panel>
+      </section>
       <GoogleConnection />
+      {/* On larger screens this is in the sidebar. */}
+      <Button className="md:hidden" onClick={signOut}>
+        Sign out
+      </Button>
     </div>
   );
 }
@@ -159,7 +183,7 @@ function Switch({ label, checked, onChange }: { label: string; checked: boolean;
       aria-label={label}
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className={`relative mt-0.5 h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600 ${
+      className={`relative mt-0.5 h-6 w-11 shrink-0 before:absolute before:-inset-2.5 cursor-pointer rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600 ${
         checked ? "bg-green-600" : "bg-gray-300"
       }`}
     >

@@ -81,7 +81,7 @@ export default function WeeklyReviewPage() {
                       {progress.minimum > 0 && `, ${progress.minimum} small`}
                     </span>
                   </div>
-                  <ProgressBar value={progress.completed} max={progress.planned} className="mt-2" />
+                  <ProgressBar value={progress.completed} max={progress.planned} label="Planned sessions done" className="mt-2" />
                 </li>
               ))}
             </ul>

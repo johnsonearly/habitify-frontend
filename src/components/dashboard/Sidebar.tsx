@@ -61,6 +61,7 @@ export default function Sidebar({ onSignOut, unread }: Props) {
           <NavLink
             key={path}
             to={path}
+            data-tour={`nav-${path.slice(1)}`}
             title={collapsed ? label : undefined}
             aria-label={collapsed ? label : undefined}
             className={({ isActive }) =>

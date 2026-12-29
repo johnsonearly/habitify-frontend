@@ -6,7 +6,7 @@ import type { Insight } from "../../types";
 export default function InsightNote({ insight }: { insight: Insight }) {
   return (
     <div>
-      <p className="text-sm font-semibold text-green-700">
+      <p className="text-sm font-semibold text-gray-500">
         {insight.kind === "PATTERN" ? "Possibly a pattern" : "What we've seen"}
       </p>
       <p className="mt-1 text-base leading-relaxed text-gray-900 [overflow-wrap:anywhere]">{insight.text}</p>
@@ -16,7 +16,7 @@ export default function InsightNote({ insight }: { insight: Insight }) {
           {insight.planField && (
             <Link
               to={`/habits/${insight.habitId}/edit#${insight.planField}`}
-              className="font-medium text-green-700 underline-offset-4 hover:underline"
+              className="font-medium text-gray-900 underline underline-offset-4 hover:text-gray-600"
             >
               Look at the plan
             </Link>

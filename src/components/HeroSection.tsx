@@ -86,6 +86,13 @@ const HeroSection = () => {
             See How It Works
           </a>
         </motion.div>
+
+        <motion.p variants={itemVariants} className="mt-6 text-sm text-gray-600">
+          Curious first?{" "}
+          <TransitionLink to="/explore" className="font-semibold text-gray-900 underline underline-offset-4 hover:text-green-700">
+            Explore a sample dashboard
+          </TransitionLink>
+        </motion.p>
       </motion.div>
     </section>
   );

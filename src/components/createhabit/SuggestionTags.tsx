@@ -10,7 +10,7 @@ const SuggestionTags = ({ suggestions, onSelect }: Props) => (
         key={suggestion}
         type="button"
         onClick={() => onSelect(suggestion)}
-        className="cursor-pointer rounded-full bg-green-50 px-4 py-2 text-sm font-medium text-green-700 transition hover:bg-green-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600"
+        className="cursor-pointer rounded-full border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:border-gray-300 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600"
       >
         {suggestion}
       </button>

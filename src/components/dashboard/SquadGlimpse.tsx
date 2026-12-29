@@ -12,11 +12,11 @@ export default function SquadGlimpse() {
   const squad = squads.find((s) => s.activity.some((item) => !item.currentUser));
   if (!squad) return null;
   return (
-    <section>
+    <section data-tour="squad">
       <SectionHeading
         title={squad.name}
         meta={
-          <Link to="/squad" className="font-medium text-green-700 hover:underline">
+          <Link to="/squad" className="font-medium text-gray-600 underline-offset-4 hover:text-gray-900 hover:underline">
             Open squad
           </Link>
         }

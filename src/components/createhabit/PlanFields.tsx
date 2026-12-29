@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from "react";
 
+import MoreInfo from "../dashboard/ui/MoreInfo";
 import Select from "../dashboard/ui/Select";
 import SuggestionTags from "./SuggestionTags";
 import {
@@ -9,7 +10,7 @@ import {
   cueSuggestions,
   minimumSuggestions,
 } from "./suggestions";
-import { EVERY_DAY, WEEK, WEEKDAYS } from "../../utils/plan";
+import { EVERY_DAY, WEEK, WEEKDAYS, cuePrefix } from "../../utils/plan";
 import type { DayOfWeek, HabitPlan, PreferredTime } from "../../types";
 
 // The plan's fields, shared by the guided flow (one group per step) and the edit page (all at once).
@@ -62,6 +63,9 @@ export function ActionField({ plan, onChange, label = "What do you want to do?" 
         className={inputClass}
       />
       {!plan.title && <SuggestionTags suggestions={ACTION_SUGGESTIONS} onSelect={(title) => onChange({ title })} />}
+      <MoreInfo question="What makes a good habit?" className="mt-3">
+        A small, specific action you can realistically repeat. “Read one chapter” is easier to keep up than “read more”.
+      </MoreInfo>
     </Group>
   );
 }
@@ -117,11 +121,11 @@ export function DaysField({ plan, onChange }: FieldsProps) {
           </button>
         ))}
       </div>
-      <div className="mt-3 flex gap-4 text-sm font-medium text-green-700">
-        <button type="button" className="cursor-pointer hover:underline" onClick={() => onChange({ scheduledDays: EVERY_DAY })}>
+      <div className="mt-3 flex gap-4 text-sm font-medium text-gray-600">
+        <button type="button" className="cursor-pointer underline-offset-4 hover:text-gray-900 hover:underline" onClick={() => onChange({ scheduledDays: EVERY_DAY })}>
           Every day
         </button>
-        <button type="button" className="cursor-pointer hover:underline" onClick={() => onChange({ scheduledDays: WEEKDAYS })}>
+        <button type="button" className="cursor-pointer underline-offset-4 hover:text-gray-900 hover:underline" onClick={() => onChange({ scheduledDays: WEEKDAYS })}>
           Weekdays
         </button>
       </div>
@@ -196,17 +200,17 @@ export function CueField({ plan, onChange }: FieldsProps) {
   return (
     <Group
       id="cue"
-      label="What will you do it after?"
-      hint="Optional. Following something you already do can make it easier to remember."
+      label="What will you do right before this habit?"
+      hint="Optional. Pick something you already do, and let it remind you to start. For example: “After breakfast, I'll read for 20 minutes.”"
     >
       <div className="flex items-center gap-3">
-        <span className="shrink-0 text-base text-gray-600">After I</span>
+        <span className="shrink-0 text-base text-gray-600">{cuePrefix(plan.cue)}</span>
         <input
           value={plan.cue}
           onChange={(e) => onChange({ cue: e.target.value })}
           placeholder="finish breakfast"
           maxLength={120}
-          aria-label="After I..."
+          aria-label="What will you do right before this habit?"
           className={inputClass}
         />
       </div>
@@ -223,7 +227,7 @@ function Optional({ id, label, filled, children }: { id?: string; label: string;
     <button
       type="button"
       onClick={() => setOpen(true)}
-      className="block cursor-pointer rounded text-sm font-medium text-green-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600"
+      className="block cursor-pointer rounded text-sm font-medium text-gray-600 underline-offset-4 hover:text-gray-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600"
     >
       + {label}
     </button>

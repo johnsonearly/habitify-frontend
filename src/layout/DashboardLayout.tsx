@@ -1,11 +1,17 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MotionConfig } from "framer-motion";
-import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 
+import AppStatus from "../components/app/AppStatus";
 import Sidebar from "../components/dashboard/Sidebar";
 import { MobileHeader, MobileTabBar } from "../components/dashboard/MobileNav";
+import Button from "../components/dashboard/ui/Button";
+import Dialog from "../components/dashboard/ui/Dialog";
+import { sendPending, usePendingCheckIns } from "../hooks/usePendingCheckIns";
 import { useNotifications } from "../hooks/useNotifications";
 import { useAuthStore } from "../store/useAuthStore";
+import { isSignedIn } from "../utils/session";
+import type { DashboardOutlet } from "./dashboardOutlet";
 
 export default function DashboardLayout() {
   const navigate = useNavigate();
@@ -14,9 +20,20 @@ export default function DashboardLayout() {
   const { unread } = useNotifications();
   const logoutUser = useAuthStore((state) => state.logoutUser);
 
-  const handleSignOut = async () => {
+  const [startedSignedIn] = useState(isSignedIn);
+  const [confirming, setConfirming] = useState(false);
+  const unsaved = usePendingCheckIns(({ items }) => items.filter((item) => item.state === "waiting").length);
+
+  const leave = async () => {
     await logoutUser();
     navigate("/signin");
+  };
+
+  // Signing out clears this device, so check-ins that never reached the backend would be lost.
+  const signOut = async () => {
+    await sendPending();
+    if (usePendingCheckIns.getState().items.some((item) => item.state === "waiting")) setConfirming(true);
+    else await leave();
   };
 
   // This element scrolls, not the window, so a new page has to be brought to the top by hand.
@@ -24,6 +41,9 @@ export default function DashboardLayout() {
   useEffect(() => {
     if (!hash) mainRef.current?.scrollTo(0, 0);
   }, [pathname, hash]);
+
+  // The installed app opens here. Without a session there is nothing to show yet.
+  if (!startedSignedIn && pathname === "/dashboard") return <Navigate to="/signin" replace />;
 
   return (
     <MotionConfig reducedMotion="user">
@@ -34,19 +54,40 @@ export default function DashboardLayout() {
           className="pointer-events-none absolute -top-48 right-0 h-[480px] w-[480px] rounded-full bg-green-100/60 blur-[120px]"
         />
 
-        <Sidebar onSignOut={handleSignOut} unread={unread} />
+        <Sidebar onSignOut={signOut} unread={unread} />
 
         <div className="relative flex min-w-0 flex-1 flex-col">
-          <MobileHeader onSignOut={handleSignOut} unread={unread} />
+          <MobileHeader unread={unread} />
+          <AppStatus />
 
-          <main ref={mainRef} className="flex-1 overflow-y-auto px-5 py-8 md:px-10 md:py-12">
+          <main ref={mainRef} className="flex-1 overflow-y-auto overscroll-contain px-5 py-8 md:px-10 md:py-12">
             <div className="mx-auto max-w-6xl">
-              <Outlet />
+              <Outlet context={{ signOut } satisfies DashboardOutlet} />
             </div>
           </main>
 
           <MobileTabBar />
         </div>
+
+        {confirming && (
+          <Dialog
+            title="Sign out without saving?"
+            onClose={() => setConfirming(false)}
+            actions={
+              <>
+                <Button onClick={() => setConfirming(false)}>Stay signed in</Button>
+                <Button variant="danger" onClick={leave}>
+                  Sign out anyway
+                </Button>
+              </>
+            }
+          >
+            <p>
+              {unsaved === 1 ? "1 check-in is" : `${unsaved} check-ins are`} still waiting for a connection. Signing out now
+              deletes {unsaved === 1 ? "it" : "them"} from this device.
+            </p>
+          </Dialog>
+        )}
       </div>
     </MotionConfig>
   );

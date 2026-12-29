@@ -5,7 +5,6 @@ import { ArrowRight, BookOpen, Check, Dumbbell, GraduationCap, Languages, Sparkl
 
 import TransitionLink from "../layout/TransitionLink";
 import { chooseStarterHabit } from "../utils/starterHabit";
-import { isSignedIn } from "../utils/session";
 
 const goals = [
   { id: "read", icon: BookOpen, title: "Read", tagline: "A few pages before bed", category: "Mind" },
@@ -170,7 +169,7 @@ const GoalsSection = () => {
               </div>
 
               <TransitionLink
-                to={isSignedIn() ? "/create-habit" : "/get-started"}
+                to="/create-habit"
                 onClickCapture={() => chooseStarterHabit(currentGoal.title)}
                 className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-green-600 px-8 text-sm font-semibold text-white shadow-lg shadow-green-600/25 transition hover:bg-green-700 active:scale-[0.98] sm:w-auto"
               >

@@ -3,6 +3,7 @@ import { Users } from "lucide-react";
 
 import EmptyState from "../../components/dashboard/ui/EmptyState";
 import LoadError from "../../components/dashboard/ui/LoadError";
+import MoreInfo from "../../components/dashboard/ui/MoreInfo";
 import PageHeader from "../../components/dashboard/ui/PageHeader";
 import Panel from "../../components/dashboard/ui/Panel";
 import SectionHeading from "../../components/dashboard/ui/SectionHeading";
@@ -81,6 +82,10 @@ export default function SquadPageContent({ squads, habits, isLoading, error, onR
           squads.length > 0 ? "The people who've got your back." : "Entirely optional. Everything else works without one."
         }
       />
+      <MoreInfo question="How do squads work?" className="-mt-6">
+        A squad is about support, not pressure. Cheer when someone checks in, take part at a pace that works for you, and
+        leave whenever you like. People only see what you choose to share.
+      </MoreInfo>
       {renderBody()}
     </div>
   );

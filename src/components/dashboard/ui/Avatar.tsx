@@ -18,7 +18,7 @@ export default function Avatar({ initials, size = "sm", highlight = false, src, 
     <div
       aria-hidden="true"
       className={`${sizes[size]} flex shrink-0 items-center justify-center rounded-full font-semibold ${
-        highlight ? "bg-green-600 text-white" : "bg-green-100 text-green-700"
+        highlight ? "bg-green-600 text-white" : "bg-gray-100 text-gray-700"
       }`}
     >
       {initials}
