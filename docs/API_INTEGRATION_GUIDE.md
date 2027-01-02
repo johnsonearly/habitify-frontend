@@ -76,14 +76,14 @@ The rules, including the score, are in `docs/EVENTS.md` in the backend. In short
 - `POST /api/v1/events/{id}/participation` with `{ habitIds, lane, showName }` joins. `PUT` with any of the three changes it: `showName` always, the others only while `canChoose`, and `habitIds` also when `needsHabit`. `DELETE` leaves. 409: not possible now. 400: the choice itself isn't right, such as a habit with fewer than two planned days left.
 - `PUT .../participation/avatar` with `{ "OUTFIT": "HOODIE", "HAT": "NONE", "SHOES": "AUTO" }` dresses the avatar. Locked items are refused. `PUT .../participation/feedback?answer=YES|A_BIT|NO` once it's over.
 - `GET /api/v1/events/{id}/leaderboard?lane=&page=&size=` is only for people who take part. `me` is their own place, in their own lane, whatever the page.
-- `POST /api/v1/events/open/{id}/visits?page=LANDING|ENTRY` adds one to a counter. It doesn't say who.
+- `POST /api/v1/events/open/{id}/visits?page=LANDING|ENTRY` adds one to a counter: `LANDING` is the about page, `ENTRY` the event's title screen. It doesn't say who.
 - Quests, stages, items and achievements are worked out by the backend after a check-in. There is no endpoint to claim one. The answer to a check-in has `reward.event` with the quests it completed, `newStage`, `unlocked` and `achievements`; `reward.xp` includes the quests.
 - A finished event is also in `GET /api/v1/user/achievements`, with the event's id as its `id` and its `theme`.
 - The pages are `/events/:eventId` and its places `avatar`, `quests`, `leaderboard`, `rewards` and `reflection` (the weekly review, without leaving the event) (`pages/EventPage.tsx`, `components/event/`). Names of stages, lanes and items are in `themes.ts`. Until the website knows a theme, it doesn't show the event.
 - The world and the avatars are drawn from blocks in `src/components/event/art/`. Pages show them as SVG, and the share card (`drawCard.ts`) draws the same ones on a canvas. Cards never contain a habit's name, and a person's name only if they add it.
-- The homepage is the event while people can look forward to it, join or play (`EventLanding.tsx`), and the usual one otherwise. For a week afterwards it has the results above it.
+- The homepage is always SquadUp's own. While people can look forward to an event, join or play, it has a banner (`EventBanner.tsx`) that leads to `/events/:eventId/about` (`EventLanding.tsx`), and for a week afterwards the results (`EventStrip.tsx`).
 
-The way in is `components/event/build/MissionBuilder.tsx`, shown on `/create-habit` after someone chose to enter. Each answer is kept in the draft (`utils/habitDraft.ts`). If the answer to saving gets lost, it looks for the habit before it makes one, so trying again doesn't make a second. The homepage's entrance (`hooks/useEntrance.ts`, `.entrance-*` in `index.css`) plays once per event and browser, and never with reduced motion.
+The way in is `components/event/build/MissionBuilder.tsx`, shown on `/create-habit` after someone chose to enter. Each answer is kept in the draft (`utils/habitDraft.ts`). If the answer to saving gets lost, it looks for the habit before it makes one, so trying again doesn't make a second. The entrance on the about page (`hooks/useEntrance.ts`, `.entrance-*` in `index.css`) plays once per event and browser, and never with reduced motion.
 
 ### Emails
 

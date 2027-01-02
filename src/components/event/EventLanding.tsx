@@ -3,11 +3,12 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Art from "./Art";
 import AvatarArt from "./AvatarArt";
 import Countdown from "./Countdown";
+import EnterLink from "./EnterLink";
 import Evolution from "./Evolution";
 import Host from "./Host";
 import NightSky from "./NightSky";
 import { STAGE_LOOKS } from "./art/avatar";
-import { gameButton, gameLink, onBright } from "./gameStyles";
+import { gameLink, onBright } from "./gameStyles";
 import type { EventTheme } from "./themes";
 import { countVisit } from "../../api/services/events.service";
 import { useEntrance } from "../../hooks/useEntrance";
@@ -32,7 +33,7 @@ interface Props {
   onChanged: () => void;
 }
 
-/** The homepage while an event is coming or on. Before and after that it's the usual one (see HomePage). */
+/** Everything about an event that is coming or on, in its own colours. The homepage only has a banner (see EventBanner). */
 export default function EventLanding({ event, theme, onChanged }: Props) {
   const { name, days } = event;
   const upcoming = event.status === "UPCOMING";
@@ -48,13 +49,7 @@ export default function EventLanding({ event, theme, onChanged }: Props) {
 
   const way = (
     <>
-      <TransitionLink
-        to={signedIn ? `/events/${event.id}` : "/create-habit"}
-        onClickCapture={() => !signedIn && !upcoming && rememberEvent(event.id)}
-        className={gameButton("lime", "lg")}
-      >
-        {upcoming ? "Get ready" : registration ? "Save my spot" : `Enter ${name}`}
-      </TransitionLink>
+      <EnterLink event={event} size="lg" />
       {!signedIn && (
         <p className="mt-5">
           Already on SquadUp?{" "}

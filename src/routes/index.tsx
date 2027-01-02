@@ -20,6 +20,7 @@ import SettingsPage from "../pages/Settings/SettingsPage";
 import CreateHabitPage from "../pages/HabitPage";
 import WelcomePage from "../pages/WelcomePage";
 import EventPage from "../pages/EventPage";
+import EventAboutPage from "../pages/EventAboutPage";
 import ExplorePage from "../pages/ExplorePage";
 import AdminEmailPage from "../pages/Admin";
 import EmailPreferencesPage from "../pages/EmailPreferencesPage";
@@ -93,6 +94,10 @@ export const router = createBrowserRouter([
       {
         path: "explore",
         element: <ExplorePage />,
+      },
+      {
+        path: "events/:eventId/about",
+        element: <EventAboutPage />,
       },
       {
         path: "events/:eventId/:place?",

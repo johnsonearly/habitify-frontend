@@ -31,10 +31,11 @@ const itemVariants: Variants = {
   },
 };
 
-const HeroSection = () => {
+/** `compact` when something is above it, so the buttons still fit on the first screen. */
+const HeroSection = ({ compact = false }: { compact?: boolean }) => {
   const signedIn = isSignedIn();
   return (
-    <section className="flex min-h-[85vh] items-center justify-center px-6 py-16 md:py-24">
+    <section className={`flex items-center justify-center px-6 ${compact ? "py-14 md:py-20" : "min-h-[85vh] py-16 md:py-24"}`}>
       <motion.div
         variants={containerVariants}
         initial="hidden"

@@ -252,7 +252,14 @@
   .art-glow { animation: art-glow 1.5s ease-in-out infinite; }
 }
 
-/* The entrance on the homepage: three stomps, the town feels each of them, and then Huss walks in. It happens once
+/* A late arrival on the homepage makes room for itself. */
+.slide-open { display: grid; }
+@media (prefers-reduced-motion: no-preference) {
+  .slide-open { animation: slide-open 0.45s ease-out; }
+}
+@keyframes slide-open { from { grid-template-rows: 0fr; opacity: 0; } to { grid-template-rows: 1fr; } }
+
+/* The entrance on an event's about page: three stomps, the town feels each of them, and then Huss walks in. It happens once
    (see hooks/useEntrance.ts), nothing waits for it, and without `.entrance` everything is simply where it ends up. */
 @media (prefers-reduced-motion: no-preference) {
   .entrance .entrance-world { animation: entrance-rise 0.7s ease-out both; }

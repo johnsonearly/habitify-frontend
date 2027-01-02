@@ -8,13 +8,13 @@ import BenefitsSection from "../components/BenefitsSection";
 import GoalsSection from "../components/GoalSection";
 import StartSection from "../components/StartSection";
 import Footer from "../components/FooterSection";
-import EventLanding from "../components/event/EventLanding";
+import EventBanner from "../components/event/EventBanner";
 import EventStrip from "../components/event/EventStrip";
 import { themeOf } from "../components/event/themes";
 import { useHomepageEvent } from "../hooks/useLiveEvents";
 import { isOver } from "../utils/events";
 
-/** The usual homepage. `notice` is a line above it, if there is something to say. */
+/** SquadUp's own page, the same with or without an event. `notice` comes under the menu, if there is something to say. */
 const EverydayHome = ({ notice }: { notice: ReactNode }) => {
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -49,12 +49,12 @@ const EverydayHome = ({ notice }: { notice: ReactNode }) => {
         className="pointer-events-none absolute top-1/2 -right-40 -z-10 h-[500px] w-[500px] rounded-full bg-green-50/70 blur-[100px]"
       />
 
-      {notice}
       <Navbar />
+      {notice}
 
       <main className="relative z-10 flex w-full flex-col">
         <section className="w-full">
-          <HeroSection />
+          <HeroSection compact={Boolean(notice)} />
         </section>
 
         <motion.div
@@ -99,18 +99,15 @@ const EverydayHome = ({ notice }: { notice: ReactNode }) => {
   );
 };
 
-/** An event that is coming or on takes over the homepage, and gives it back when it ends. */
 const HomePage = () => {
   const { event, isWaiting, refetch } = useHomepageEvent();
   const theme = themeOf(event?.theme);
-  const over = event !== null && isOver(event);
-  // Once someone is looking at the usual page it doesn't change under them. They get a line about the event instead.
-  const [everyday, setEveryday] = useState(false);
-  if (!isWaiting && !everyday && (!event || over)) setEveryday(true);
-
+  // When the answer comes after the page did, the banner slides open.
+  const [isLate, setIsLate] = useState(false);
+  if (!isWaiting && !event && !isLate) setIsLate(true);
+  const notice = event && theme && (isOver(event) ? <EventStrip event={event} theme={theme} /> : <EventBanner event={event} theme={theme} onChanged={refetch} />);
   if (isWaiting) return <div className="min-h-dvh bg-white"><Navbar /></div>;
-  if (event && theme && !over && !everyday) return <EventLanding event={event} theme={theme} onChanged={refetch} />;
-  return <EverydayHome notice={event && theme && <EventStrip event={event} theme={theme} />} />;
+  return <EverydayHome notice={notice && <div className={isLate ? "slide-open" : ""}><div className="min-h-0 overflow-hidden">{notice}</div></div>} />;
 };
 
 export default HomePage;

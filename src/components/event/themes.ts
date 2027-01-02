@@ -31,10 +31,10 @@ export interface EventTheme {
     trophy: (won: boolean) => Part[];
     lane: Record<Lane, () => Part[]>;
   };
-  /** Who shows people around. The same character everywhere: on the homepage, while planning, and when there's news. */
+  /** Who shows people around. The same character everywhere: on the about page, while planning, and when there's news. */
   host: {
     name: string;
-    /** On the homepage, one tap at a time. */
+    /** On the about page, one tap at a time. */
     welcome: [string, ...string[]];
     /** What they say when someone picks a lane. */
     lanes: Record<Lane, string>;

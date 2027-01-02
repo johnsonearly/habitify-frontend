@@ -32,28 +32,27 @@ export const useLiveEvents = () => {
   };
 };
 
-const WAIT_MS = 1500;
-
-/**
- * The event the homepage is about, if there is one. It starts from what this browser heard last time. Only a first
- * visit waits, and only for a moment: an event isn't worth an empty page.
- */
-export const useHomepageEvent = () => {
+/** What every visitor can see. It starts from what this browser heard last time. */
+export const usePublicEvents = () => {
   const [remembered] = useState(rememberedEvents);
-  const [waited, setWaited] = useState(false);
   const { data, isPending, refetch } = useQuery({ queryKey: queryKeys.publicEvents, queryFn: getPublicEvents, retry: false });
+  return { events: shown(data ?? remembered), isLoading: isPending, refetch: useAgain(refetch) };
+};
+
+const ORDER = ["ACTIVE", "REGISTRATION", "UPCOMING", "ENDED", "EXPIRED"];
+
+const WAIT_MS = 800;
+
+/** The event the homepage mentions, if there is one. A first visit waits a moment for it, so its banner doesn't push the page down. */
+export const useHomepageEvent = () => {
+  const { events, isLoading, refetch } = usePublicEvents();
+  const [isFirst] = useState(() => rememberedEvents() === null);
+  const [waited, setWaited] = useState(false);
   useEffect(() => {
     const timer = window.setTimeout(() => setWaited(true), WAIT_MS);
     return () => window.clearTimeout(timer);
   }, []);
-  const events = shown(data ?? remembered);
-  const order = ["ACTIVE", "REGISTRATION", "UPCOMING", "ENDED", "EXPIRED"];
-  return {
-    event: [...events].sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status))[0] ?? null,
-    /** Nothing is known yet, and it's still worth a moment. */
-    isWaiting: isPending && !remembered && !waited,
-    refetch: useAgain(refetch),
-  };
+  return { isWaiting: isLoading && isFirst && !waited, event: [...events].sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status))[0] ?? null, refetch };
 };
 
 export const useTakePart = (eventId: string) => {
