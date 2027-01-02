@@ -72,6 +72,21 @@ export default function DashboardContent({
   const inEvent = event?.live.status === "ACTIVE" && event.live.participation !== null;
   const allPaused = habits.length > 0 && habits.every((habit) => habit.paused);
 
+  // The message about a first habit already mentions an event people can join.
+  const isMentioned = first?.kind === "first-habit" && event?.live.status !== "UPCOMING";
+  const eventCard = event?.moment && !habitsLoading && !habitsError && !isMentioned && (
+    <EventCard
+      event={event.live}
+      moment={event.moment}
+      hasHabits={habits.length > 0}
+      onChanged={onEventsChanged}
+      onClose={() => {
+        dismiss(`event:${event.live.id}:${event.moment!}`);
+        reread();
+      }}
+    />
+  );
+
   return (
     <div className="space-y-10">
       <PageHeader
@@ -98,18 +113,7 @@ export default function DashboardContent({
         </p>
       )}
 
-      {/* A first habit already mentions it, and without one there is nothing to play with yet. */}
-      {event?.moment && habits.length > 0 && first?.kind !== "first-habit" && (
-        <EventCard
-          event={event.live}
-          moment={event.moment}
-          onChanged={onEventsChanged}
-          onClose={() => {
-            dismiss(`event:${event.live.id}:${event.moment!}`);
-            reread();
-          }}
-        />
-      )}
+      {!isNew && eventCard}
 
       <div className="grid gap-10 lg:grid-cols-5">
         <div className="min-w-0 space-y-10 lg:col-span-3">
@@ -158,6 +162,8 @@ export default function DashboardContent({
               )
             }
           />
+          {/* Someone new starts with a habit, so that comes first. */}
+          {isNew && eventCard}
           {/* Only on free days: otherwise today's list is what matters. */}
           {today.length === 0 && <ComingUp habits={habits} />}
           <RecoveryCard habits={habits} actions={actions} />

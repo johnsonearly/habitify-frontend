@@ -8,7 +8,8 @@ interface Props {
   label: string;
   /** When it reaches zero: time to ask the backend what's next. */
   onZero: () => void;
-  size?: "lg" | "sm";
+  /** "line" is a sentence, for where there is little room. */
+  size?: "lg" | "sm" | "line";
   /** The large one always has its label. */
   showLabel?: boolean;
 }
@@ -33,6 +34,13 @@ export default function Countdown({ to, label, onZero, size = "lg", showLabel = 
   }, [over, target]);
 
   if (!left) return null;
+  if (size === "line") {
+    return (
+      <p role="timer" className="text-sm font-semibold text-sky">
+        {label} {describeTimeLeft(left)}
+      </p>
+    );
+  }
   const units = [
     { value: left.days, unit: "days" },
     { value: left.hours, unit: "hrs" },

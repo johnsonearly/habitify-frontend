@@ -52,6 +52,11 @@ test("the dates are told in one line", () => {
 test("the dashboard only speaks of an event while it matters", () => {
   assert.equal(momentOf(event(), "2026-05-20"), null);
   assert.equal(momentOf(event(), "2026-05-26"), "upcoming");
+  // A week to join: it's announced before that week, not only from its first day
+  const early = { ...event(), opensOn: "2026-05-25", startsOn: "2026-06-01" };
+  assert.equal(momentOf(early, "2026-05-24"), "upcoming");
+  assert.equal(momentOf(early, "2026-05-18"), "upcoming");
+  assert.equal(momentOf(early, "2026-05-17"), null);
   assert.equal(momentOf(event(), "2026-05-29"), "invitation");
   assert.equal(momentOf(event(part()), "2026-05-29"), "waiting");
   assert.equal(momentOf(event(), "2026-06-06"), "invitation");

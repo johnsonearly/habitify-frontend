@@ -1,7 +1,7 @@
 import type { EventScore, EventStatus, HabitCategory, HabitDTO, Lane, LiveEvent, Participation, Quest } from "../types";
 import { addDays, parseDay, todayIso } from "./date.ts";
 
-/** How long before it starts, and after it ends, the dashboard mentions an event. */
+/** How long before people can join, and after it ends, the dashboard mentions an event. */
 const ANNOUNCED_DAYS = 7;
 const AFTERGLOW_DAYS = 3;
 /** How long everyone can still see an event that is over, the same as in the backend's LiveEvents. */
@@ -77,10 +77,10 @@ export type EventMoment = "upcoming" | "invitation" | "waiting" | "under-way" | 
 
 /** What the dashboard has to say about an event today, or null for nothing. */
 export const momentOf = (event: LiveEvent, today = todayIso()): EventMoment | null => {
-  const { participation, startsOn, endsOn, lastJoinDay } = event;
+  const { participation, opensOn, endsOn, lastJoinDay } = event;
   const status = statusOn(event, today);
   if (!participation) {
-    if (status === "UPCOMING") return today >= addDays(startsOn, -ANNOUNCED_DAYS) ? "upcoming" : null;
+    if (status === "UPCOMING") return today >= addDays(opensOn, -ANNOUNCED_DAYS) ? "upcoming" : null;
     return canJoin({ status, lastJoinDay }, today) ? "invitation" : null;
   }
   if (today > addDays(endsOn, AFTERGLOW_DAYS)) return null;
