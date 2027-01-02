@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { MotionConfig } from "framer-motion";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { AnimatePresence } from "framer-motion";
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import AppStatus from "../components/app/AppStatus";
@@ -7,6 +7,7 @@ import Sidebar from "../components/dashboard/Sidebar";
 import { MobileHeader, MobileTabBar } from "../components/dashboard/MobileNav";
 import Button from "../components/dashboard/ui/Button";
 import Dialog from "../components/dashboard/ui/Dialog";
+import Celebration from "../components/reward/Celebration";
 import { sendPending, usePendingCheckIns } from "../hooks/usePendingCheckIns";
 import { useNotifications } from "../hooks/useNotifications";
 import { useAuthStore } from "../store/useAuthStore";
@@ -46,29 +47,33 @@ export default function DashboardLayout() {
   if (!startedSignedIn && pathname === "/dashboard") return <Navigate to="/signin" replace />;
 
   return (
-    <MotionConfig reducedMotion="user">
-      <div className="relative flex h-dvh overflow-hidden bg-canvas text-gray-900">
-        {/* Soft green glow, the same device the homepage uses for its background */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-48 right-0 h-[480px] w-[480px] rounded-full bg-green-100/60 blur-[120px]"
-        />
+    <div className="relative flex h-dvh overflow-clip bg-canvas text-gray-900">
+      {/* Soft green glow, the same device the homepage uses for its background */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-48 right-0 h-[480px] w-[480px] rounded-full bg-green-100/60 blur-[120px]"
+      />
 
-        <Sidebar onSignOut={signOut} unread={unread} />
+      <Sidebar onSignOut={signOut} unread={unread} />
 
-        <div className="relative flex min-w-0 flex-1 flex-col">
-          <MobileHeader unread={unread} />
-          <AppStatus />
+      <div className="relative flex min-w-0 flex-1 flex-col">
+        <MobileHeader unread={unread} />
+        <AppStatus />
 
-          <main ref={mainRef} className="flex-1 overflow-y-auto overscroll-contain px-5 py-8 md:px-10 md:py-12">
-            <div className="mx-auto max-w-6xl">
+        <main ref={mainRef} className="relative flex-1 overflow-y-auto overscroll-contain px-5 py-8 md:px-10 md:py-12">
+          <div className="mx-auto max-w-6xl">
+            <Suspense fallback={<p role="status">One moment...</p>}>
               <Outlet context={{ signOut } satisfies DashboardOutlet} />
-            </div>
-          </main>
+            </Suspense>
+          </div>
+        </main>
 
-          <MobileTabBar />
-        </div>
+        <MobileTabBar />
+      </div>
 
+      <Celebration />
+
+      <AnimatePresence>
         {confirming && (
           <Dialog
             title="Sign out without saving?"
@@ -88,7 +93,7 @@ export default function DashboardLayout() {
             </p>
           </Dialog>
         )}
-      </div>
-    </MotionConfig>
+      </AnimatePresence>
+    </div>
   );
 }

@@ -56,6 +56,7 @@ export const useDeleteHabit = (habitId: string) => {
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.habits }),
         queryClient.invalidateQueries({ queryKey: queryKeys.stats }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.events }),
         queryClient.invalidateQueries({ queryKey: ["habits", "review"] }),
         queryClient.invalidateQueries({ queryKey: queryKeys.squads }),
         queryClient.invalidateQueries({ queryKey: queryKeys.notifications }),

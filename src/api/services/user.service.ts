@@ -1,11 +1,17 @@
 import api, { BASE_URL } from "../axios";
 import { ENDPOINTS } from "../endpoints";
 import { unwrap } from "../unwrap";
-import type { GuidePart, SuccessResponse, UserProfileDTO } from "../../types";
+import type { Achievement, GuidePart, SuccessResponse, UserProfileDTO } from "../../types";
 
 /** GET /api/v1/user/profile: the signed-in user. The token is attached by the axios interceptor. */
 export const getUserProfile = async (): Promise<UserProfileDTO> => {
   const response = await api.get<SuccessResponse<UserProfileDTO>>(ENDPOINTS.user.profile);
+  return unwrap(response.data);
+};
+
+/** GET /api/v1/user/achievements: all of them, earned or not. */
+export const getAchievements = async (): Promise<Achievement[]> => {
+  const response = await api.get<SuccessResponse<Achievement[]>>(ENDPOINTS.user.achievements);
   return unwrap(response.data);
 };
 

@@ -31,7 +31,7 @@ The button appears once the backend has a Google client id and secret: copy `sec
 
 ### Minimum age
 
-New accounts need a date of birth at least 18 years ago. `MinimumAge.java` decides, with the date in the person's own time zone; `src/utils/age.ts` repeats the rule only to help while filling in the form. Someone born on 29 February turns 18 on 1 March.
+New accounts need a date of birth at least 18 years ago. `MinimumAge.java` decides, with the date in the person's own time zone; `src/utils/age.ts` repeats the rule only to help while filling in the form. Someone born on 29 February turns 18 on 1 March. Only the age on that day is kept.
 
 ### Planning a habit before signing in
 
@@ -52,6 +52,49 @@ For opening offline, today's habits are kept on the device without personal note
 ### The introduction
 
 `welcomeSeen` and `tourSeen` on the profile say whether to show the welcome page and offer the dashboard tour. `PUT /api/v1/user/guide` with `{ "done": "WELCOME" }` or `{ "done": "TOUR" }` marks one as finished. The tour finds its targets by `data-tour="..."` attributes and skips the ones that aren't on screen; its text is in `src/components/tour/tourSteps.ts`.
+
+### XP, achievements and the weekly challenge
+
+The backend decides all of this; the app only shows it. Never work out XP, a level or an achievement in the frontend.
+
+- The answer to a check-in has `reward`: the XP it earned, `newLevel` when it reached one, newly earned `achievements` and `challengeCompleted`. It is missing from every other answer with a habit in it. The habit's row shows the XP; `celebrate()` in `src/hooks/useCelebration.ts` shows the rest, and ignores ordinary check-ins.
+- `GET /api/v1/user/achievements` lists all achievements, earned or not. To add one, add it to `Achievement.java` and its rule to `Achievements.java`, then give it an icon in `src/components/reward/AchievementBadge.tsx`. Adding one needs no migration; renaming one does.
+- `challenge` in `GET /api/v1/habit/stats` is this week's challenge, or null when fewer than two sessions are planned. It asks for about 80% of the week's planned sessions, and small versions count. Weeks run Monday to Sunday in the user's time zone.
+- Undoing a check-in takes back what that check-in earned today. Achievements from earlier days stay, also when the habit is deleted.
+- None of this is shared with a squad.
+
+### Creating a habit
+
+`/create-habit` asks three things: what to get better at (optional, only picks the ideas and, if the habit's own words don't tell, its category), the habit, and when. Everything else in `HabitPlan` is filled in later on the habit's edit page; `/habits/:id/edit#easier` opens the helpful extras there. After a few sessions `EasierNote` offers them on the dashboard. `src/utils/nextPage.ts` decides where people go after signing in or up.
+
+### Events (HUSS MODE)
+
+The rules, including the score, are in `docs/EVENTS.md` in the backend. In short:
+
+- An event has the same days for everyone, by each person's own date (`X-Timezone`). `status` is `UPCOMING`, `REGISTRATION` (people can join), `ACTIVE`, `ENDED` (shown to all for a week, with `results`) or `EXPIRED` (only for who took part). The dates are settings on the backend, never in this code.
+- `GET /api/v1/events` has the user's own `participation` in each event: lane, habits, goal, score, calendar, quests, achievements and avatar. `GET /api/v1/events/open` is the same for visitors, without it.
+- `POST /api/v1/events/{id}/participation` with `{ habitIds, lane, showName }` joins. `PUT` with any of the three changes it: `showName` always, the others only while `canChoose`, and `habitIds` also when `needsHabit`. `DELETE` leaves. 409: not possible now. 400: the choice itself isn't right, such as a habit with fewer than two planned days left.
+- `PUT .../participation/avatar` with `{ "OUTFIT": "HOODIE", "HAT": "NONE", "SHOES": "AUTO" }` dresses the avatar. Locked items are refused. `PUT .../participation/feedback?answer=YES|A_BIT|NO` once it's over.
+- `GET /api/v1/events/{id}/leaderboard?lane=&page=&size=` is only for people who take part. `me` is their own place, in their own lane, whatever the page.
+- `POST /api/v1/events/open/{id}/visits?page=LANDING|ENTRY` adds one to a counter. It doesn't say who.
+- Quests, stages, items and achievements are worked out by the backend after a check-in. There is no endpoint to claim one. The answer to a check-in has `reward.event` with the quests it completed, `newStage`, `unlocked` and `achievements`; `reward.xp` includes the quests.
+- A finished event is also in `GET /api/v1/user/achievements`, with the event's id as its `id` and its `theme`.
+- The pages are `/events/:eventId` and its places `avatar`, `quests`, `leaderboard`, `rewards` and `reflection` (the weekly review, without leaving the event) (`pages/EventPage.tsx`, `components/event/`). Names of stages, lanes and items are in `themes.ts`. Until the website knows a theme, it doesn't show the event.
+- The world and the avatars are drawn from blocks in `src/components/event/art/`. Pages show them as SVG, and the share card (`drawCard.ts`) draws the same ones on a canvas. Cards never contain a habit's name, and a person's name only if they add it.
+- The homepage is the event while people can look forward to it, join or play (`EventLanding.tsx`), and the usual one otherwise. For a week afterwards it has the results above it.
+
+The way in is `components/event/build/MissionBuilder.tsx`, shown on `/create-habit` after someone chose to enter. Each answer is kept in the draft (`utils/habitDraft.ts`). If the answer to saving gets lost, it looks for the habit before it makes one, so trying again doesn't make a second. The homepage's entrance (`hooks/useEntrance.ts`, `.entrance-*` in `index.css`) plays once per event and browser, and never with reduced motion.
+
+### Emails
+
+Setting them up, the rules and the DNS records are in `docs/EMAIL.md` in the backend. The frontend never sees the provider's key.
+
+- `GET` and `PUT /api/v1/email/preferences`: someone's own choices. When saving, what is left out stays as it is. `available` is false while the server can't send, `confirmed` says whether the address was shown to be theirs, and `canAgree` whether achievements and squad emails can be switched on yet (409 otherwise). The words next to each choice are in `utils/emailConsent.ts` and have to match the ones the backend keeps as proof.
+- `POST /api/v1/email/confirmation` sends the link that confirms the address again.
+- `GET /api/v1/email/open/sender`: who emails come from. Needs no account. The box at sign-up is only shown while `canAgree` is true, with the name and postal address next to it. Its answer goes along as `emailUpdates` in the sign-up request.
+- `GET` and `PUT /api/v1/email/open/preferences?token=&from=`: the same choices behind a link in an email, without signing in (`/email-preferences`).
+- `POST /auth/password/forgot` with `{ login }`, `POST /auth/password/reset` with `{ token, password }` and `POST /auth/email/confirm` with `{ token }`. The first always gives the same answer. The pages are `/forgot-password`, `/reset-password#TOKEN` and `/confirm-email#TOKEN`; `hooks/useLinkToken.ts` takes the token out of the address bar.
+- `/api/v1/admin/email/**`: `overview`, `messages?state=&page=`, `messages/{id}/retry`, `webhook-problems`, `test`, `automatic` and `actions`. 403 for everyone who isn't an admin. `admin` in the profile only decides whether the link is shown.
 
 ## 3. Where things live
 

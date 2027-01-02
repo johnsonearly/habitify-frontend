@@ -28,7 +28,8 @@ export default function ProfileHeader({ user }: { user: UserProfileDTO }) {
       <div className="mt-6">
         <div className="mb-2.5 flex items-baseline justify-between gap-4 text-sm text-gray-600">
           <span>
-            <span className="font-semibold text-gray-900">Level {user.level}</span> · {user.xp.toLocaleString()} XP
+            <span className="font-semibold text-gray-900">Level {user.level}</span>
+            {user.levelName && ` · ${user.levelName}`}
           </span>
           <span>
             {user.xpPerLevel - user.xpIntoLevel} XP to level {user.level + 1}
@@ -36,7 +37,7 @@ export default function ProfileHeader({ user }: { user: UserProfileDTO }) {
         </div>
         <ProgressBar value={user.xpIntoLevel} max={user.xpPerLevel} label="Progress to the next level" className="h-2" />
         <p className="mt-3 text-sm leading-relaxed text-gray-600">
-          You earn {user.xpPerSession} XP for each full session and {user.xpPerSmallVersion} for a small version. Every{" "}
+          You have {user.xp.toLocaleString()} XP. You earn {user.xpPerSession} for each full session and {user.xpPerSmallVersion} for a small version, and quests in an event add to that. Every{" "}
           {user.xpPerLevel} XP is a new level. Missing a day never takes XP away.
         </p>
       </div>

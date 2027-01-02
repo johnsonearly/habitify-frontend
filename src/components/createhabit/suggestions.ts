@@ -1,8 +1,21 @@
-import type { HabitCategory, PreferredTime } from "../../types";
+import type { HabitCategory, HabitFocus, PreferredTime } from "../../types";
 
 // Starting points for the plan form. Everything here can be typed over.
 
-export const ACTION_SUGGESTIONS = ["Read", "Exercise", "Study", "Practise coding", "Journal", "Stretch"];
+export const ACTION_SUGGESTIONS = ["Work out", "Read 10 pages", "Study for 30 minutes", "Practise coding", "Go for a walk"];
+
+/** What someone wants to get better at. It only decides which ideas they see and, if the habit itself doesn't tell, its category. */
+export const FOCUSES: { id: HabitFocus; label: string; category: HabitCategory; ideas: string[] }[] = [
+  { id: "fitness", label: "Fitness", category: "HEALTH_FITNESS", ideas: ["Work out", "Go for a walk", "Stretch for 10 minutes"] },
+  { id: "studying", label: "Studying", category: "LEARNING_EDUCATION", ideas: ["Study for 30 minutes", "Review my notes", "Do one past question"] },
+  { id: "reading", label: "Reading", category: "LEARNING_EDUCATION", ideas: ["Read 10 pages", "Read for 20 minutes", "Read one chapter"] },
+  { id: "skill", label: "Learning a skill", category: "LEARNING_EDUCATION", ideas: ["Practise coding", "Practise a language", "Practise the guitar"] },
+  { id: "wellness", label: "Wellness", category: "MENTAL_WELLNESS", ideas: ["Meditate for 5 minutes", "Write in my journal", "Go to bed on time"] },
+  { id: "productivity", label: "Productivity", category: "PRODUCTIVITY", ideas: ["Plan my day", "Tidy my desk", "Clear my inbox"] },
+  { id: "other", label: "Something else", category: "GENERAL", ideas: ACTION_SUGGESTIONS },
+];
+
+export const ideasFor = (focus: HabitFocus | null): string[] => FOCUSES.find(({ id }) => id === focus)?.ideas ?? ACTION_SUGGESTIONS;
 export const MINUTE_OPTIONS = [5, 10, 20, 30, 45, 60];
 export const PLACE_SUGGESTIONS = ["at home", "at my desk", "at the gym", "in the library"];
 
@@ -37,8 +50,8 @@ const CATEGORY_HINTS: [RegExp, HabitCategory][] = [
 ];
 
 /** Used to match squads. The user can change it before joining one. */
-export const guessCategory = (title: string): HabitCategory =>
-  CATEGORY_HINTS.find(([pattern]) => pattern.test(title))?.[1] ?? "GENERAL";
+export const guessCategory = (title: string, focus: HabitFocus | null = null): HabitCategory =>
+  CATEGORY_HINTS.find(([pattern]) => pattern.test(title))?.[1] ?? FOCUSES.find(({ id }) => id === focus)?.category ?? "GENERAL";
 
 export const CATEGORY_OPTIONS: { value: HabitCategory; label: string }[] = [
   { value: "HEALTH_FITNESS", label: "Health and fitness" },

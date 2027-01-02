@@ -1,8 +1,9 @@
-import { useState, type FormEvent, type ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 
 import Button from "../../components/dashboard/ui/Button";
+import { buttonClass } from "../../components/dashboard/ui/buttonStyles";
 import LoadError from "../../components/dashboard/ui/LoadError";
 import PageHeader from "../../components/dashboard/ui/PageHeader";
 import Panel from "../../components/dashboard/ui/Panel";
@@ -10,16 +11,21 @@ import SectionHeading from "../../components/dashboard/ui/SectionHeading";
 import Select from "../../components/dashboard/ui/Select";
 import { InstallSetting } from "../../components/app/InstallApp";
 import GoogleConnection from "../../components/settings/GoogleConnection";
+import EmailSettings from "../../components/settings/EmailSettings";
+import { Row, Switch, TimeInput } from "../../components/settings/fields";
 import BrowserNotifications from "../../components/settings/BrowserNotifications";
 import { toApiError } from "../../api/errors";
 import { useNotificationPreferences } from "../../hooks/useNotifications";
+import { useUser } from "../../hooks/useUser";
 import { useDashboardOutlet } from "../../layout/dashboardOutlet";
 import { WEEK } from "../../utils/plan";
+import { currentUsername } from "../../utils/session";
 import type { DayOfWeek, NotificationPreferences } from "../../types";
 
 export default function SettingsPage() {
   const navigate = useNavigate();
   const { signOut } = useDashboardOutlet();
+  const { user } = useUser();
   const { preferences, error, refetch, save, isSaving } = useNotificationPreferences();
 
   const renderBody = () => {
@@ -46,6 +52,7 @@ export default function SettingsPage() {
     <div className="max-w-3xl space-y-10">
       <PageHeader title="Settings" subtitle="You decide what SquadUp tells you, and when." />
       {renderBody()}
+      <EmailSettings />
       <InstallSetting />
       <section>
         <SectionHeading title="Help" />
@@ -62,6 +69,20 @@ export default function SettingsPage() {
         </Panel>
       </section>
       <GoogleConnection />
+      {user?.admin && (
+        <section>
+          <SectionHeading title="Admin" />
+          <Panel className="flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
+            <p className="text-base text-gray-700">Which emails go out, whether they arrive, and what went wrong.</p>
+            <Link to="/admin/email" className={buttonClass("secondary")}>
+              Open emails
+            </Link>
+          </Panel>
+        </section>
+      )}
+      <p className="text-sm text-gray-600">
+        You're signed in as <strong className="font-semibold text-gray-900">{currentUsername()}</strong>.
+      </p>
       {/* On larger screens this is in the sidebar. */}
       <Button className="md:hidden" onClick={signOut}>
         Sign out
@@ -157,52 +178,5 @@ function PreferencesForm({ initial, onSave, isSaving }: FormProps) {
         <p className="text-sm text-gray-600">Times follow where you are now: {draft.timezone.replaceAll("_", " ")}.</p>
       </div>
     </form>
-  );
-}
-
-function Row({ title, description, control, children }: { title: string; description: string; control: ReactNode; children?: ReactNode }) {
-  return (
-    <div className="px-4 py-4 sm:px-6">
-      <div className="flex items-start justify-between gap-6">
-        <div>
-          <p className="font-semibold text-gray-900">{title}</p>
-          <p className="mt-0.5 text-sm text-gray-600">{description}</p>
-        </div>
-        {control}
-      </div>
-      {children}
-    </div>
-  );
-}
-
-function Switch({ label, checked, onChange }: { label: string; checked: boolean; onChange: (on: boolean) => void }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-label={label}
-      aria-checked={checked}
-      onClick={() => onChange(!checked)}
-      className={`relative mt-0.5 h-6 w-11 shrink-0 before:absolute before:-inset-2.5 cursor-pointer rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600 ${
-        checked ? "bg-green-600" : "bg-gray-300"
-      }`}
-    >
-      <span
-        aria-hidden="true"
-        className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white transition-transform ${checked ? "translate-x-5" : ""}`}
-      />
-    </button>
-  );
-}
-
-function TimeInput({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
-  return (
-    <input
-      type="time"
-      aria-label={label}
-      value={value}
-      onChange={(e) => e.target.value && onChange(e.target.value)}
-      className="h-9 rounded-full border border-gray-200 bg-white px-3.5 text-sm text-gray-900 outline-none focus:border-green-600"
-    />
   );
 }

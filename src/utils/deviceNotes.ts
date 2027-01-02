@@ -3,7 +3,7 @@ import { currentUsername } from "./session.ts";
 // Small things someone waved away on this device, such as the install suggestion. Kept apart per account, and
 // under a scrambled name so a shared computer doesn't list who used it.
 
-type Note = "install" | "first-habit" | "first-check-in";
+type Note = "install" | "first-habit" | "first-check-in" | "easier" | `event:${string}`;
 
 const scramble = (text: string) => {
   let hash = 5381;

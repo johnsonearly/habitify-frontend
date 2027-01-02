@@ -1,6 +1,6 @@
 import { EVERY_DAY } from "../../utils/plan";
 import { addDays, todayIso } from "../../utils/date";
-import type { DayState, HabitDTO, ProgressCount } from "../../types";
+import type { DayState, HabitDTO, ProgressCount, Reward } from "../../types";
 
 // Made-up habits for the "look around" page. They only ever live in that page's memory.
 
@@ -89,3 +89,12 @@ export const recordSample = (habits: HabitDTO[], habitId: string, status: "COMPL
         }
       : h,
   );
+
+/** Looks like a real answer, for an account that doesn't exist. */
+export const sampleReward = (before: HabitDTO, status: string | null): Reward => ({
+  xp: status === "MINIMUM" || before.todayStatus === "MINIMUM" ? 5 : 10,
+  newLevel: null,
+  newLevelName: null,
+  achievements: [],
+  challengeCompleted: false,
+});

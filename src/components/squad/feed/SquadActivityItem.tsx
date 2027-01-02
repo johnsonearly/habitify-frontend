@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Award } from "lucide-react";
 
 import Avatar from "../../dashboard/ui/Avatar";
 import Button from "../../dashboard/ui/Button";
@@ -10,6 +12,8 @@ interface Props {
   onCheer: (cheer: Cheer | null) => void;
   disabled: boolean;
 }
+
+const EMOJI: Record<Cheer, string> = { PROUD: "💪", KEEP_GOING: "❤️", ME_TOO: "🙌", LETS_GO: "🔥" };
 
 /** Ready-made on purpose: kind by default, and nothing to moderate. */
 const CHEERS: Record<Cheer, string> = {
@@ -42,17 +46,26 @@ export default function SquadActivityItem({ activity, onCheer, disabled }: Props
         <p className="text-base leading-snug text-gray-600 [overflow-wrap:anywhere]">
           <span className="font-semibold text-gray-900">{activity.currentUser ? "You" : activity.memberName}</span>{" "}
           {describe(activity)}
+          {activity.milestone && <Award className="ml-1.5 inline h-5 w-5 align-text-bottom text-green-600" aria-hidden="true" />}
         </p>
         <p className="mt-1 text-sm text-gray-500 first-letter:uppercase">{formatDay(activity.date)}</p>
 
         {activity.cheers.length > 0 && (
           <ul className="mt-2 space-y-1 text-sm text-gray-700">
-            {activity.cheers.map((cheer) => (
-              <li key={cheer.name + cheer.cheer}>
-                <span className="font-medium text-gray-900">{cheer.currentUser ? "You" : cheer.name}:</span>{" "}
-                {CHEERS[cheer.cheer]}
-              </li>
-            ))}
+            <AnimatePresence initial={false}>
+              {activity.cheers.map((cheer) => (
+                <motion.li
+                  key={cheer.name + cheer.cheer}
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.3, ease: "easeOut" }}
+                  className="origin-left"
+                >
+                  <span className="font-medium text-gray-900">{cheer.currentUser ? "You" : cheer.name}:</span>{" "}
+                  {CHEERS[cheer.cheer]} <span aria-hidden="true">{EMOJI[cheer.cheer]}</span>
+                </motion.li>
+              ))}
+            </AnimatePresence>
           </ul>
         )}
 
@@ -61,6 +74,7 @@ export default function SquadActivityItem({ activity, onCheer, disabled }: Props
             <div className="mt-2 flex flex-wrap gap-2">
               {(Object.keys(CHEERS) as Cheer[]).map((cheer) => (
                 <Button key={cheer} size="sm" disabled={disabled} onClick={() => choose(cheer)}>
+                  <span aria-hidden="true">{EMOJI[cheer]}</span>
                   {CHEERS[cheer]}
                 </Button>
               ))}

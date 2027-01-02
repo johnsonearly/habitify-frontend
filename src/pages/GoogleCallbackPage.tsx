@@ -4,9 +4,8 @@ import toast from "react-hot-toast";
 
 import GoogleSignUp from "../components/auth/GoogleSignUp";
 import { useAuthStore } from "../store/useAuthStore";
-import { readDraft } from "../utils/habitDraft";
-import { currentUsername, isSignedIn } from "../utils/session";
-import { readStarterHabit } from "../utils/starterHabit";
+import { afterSignIn, afterSignUp } from "../utils/nextPage";
+import { isSignedIn } from "../utils/session";
 
 const PROBLEMS: Record<string, string> = {
   "email-in-use": "You already have an account with this email. Sign in with your password, then connect Google in Settings.",
@@ -40,9 +39,9 @@ export default function GoogleCallbackPage() {
       } else if (result === "welcome-back") {
         const { success } = await finishGoogleSignIn();
         if (!success) return giveUp();
-        const draft = readDraft(currentUsername());
-        toast.success(draft?.waiting ? "Welcome back! Your plan is ready to save." : "Welcome back!");
-        navigate(draft?.waiting ? "/create-habit" : "/dashboard", { replace: true });
+        const { to, planWaiting } = afterSignIn();
+        toast.success(planWaiting ? "Welcome back! Your plan is ready to save." : "Welcome back!");
+        navigate(to, { replace: true });
       } else {
         giveUp(PROBLEMS[result]);
       }
@@ -52,9 +51,9 @@ export default function GoogleCallbackPage() {
 
   const welcome = () => {
     setDone(true);
-    const draft = readDraft(currentUsername());
-    toast.success(draft ? "Account ready. Your plan is just as you left it." : "Account ready.");
-    navigate(draft || readStarterHabit() ? "/create-habit" : "/welcome", { replace: true });
+    const { to, planWaiting } = afterSignUp();
+    toast.success(planWaiting ? "Account ready. Your plan is just as you left it." : "Account ready.");
+    navigate(to, { replace: true });
   };
 
   if (isNew && !done) {

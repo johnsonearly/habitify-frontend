@@ -4,8 +4,9 @@ import { getSignInProviders, getUserProfile } from "../api/services/user.service
 import { queryError } from "../api/errors";
 import { queryKeys } from "./queryKeys";
 
-export const useUser = () => {
-  const query = useQuery({ queryKey: queryKeys.user, queryFn: getUserProfile });
+/** `enabled` is off where visitors can be, too. */
+export const useUser = (enabled = true) => {
+  const query = useQuery({ queryKey: queryKeys.user, queryFn: getUserProfile, enabled });
   return {
     user: query.data ?? null,
     isLoading: query.isPending,

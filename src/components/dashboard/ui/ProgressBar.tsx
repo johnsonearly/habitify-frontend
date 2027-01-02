@@ -18,7 +18,7 @@ export default function ProgressBar({ value, max, label, className = "" }: Props
       aria-valuenow={value}
       className={`h-1.5 w-full overflow-hidden rounded-full bg-gray-100 ${className}`}
     >
-      <div className="h-full rounded-full bg-green-600 transition-[width] duration-500 ease-out" style={{ width: `${percentage}%` }} />
+      <div className="h-full rounded-full bg-green-600 transition-[width] duration-500 ease-out motion-reduce:transition-none" style={{ width: `${percentage}%` }} />
     </div>
   );
 }

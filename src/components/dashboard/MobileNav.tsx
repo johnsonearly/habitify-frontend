@@ -1,6 +1,7 @@
 import { NavLink } from "react-router-dom";
 import { Bell, Settings } from "lucide-react";
 
+import EventDoor from "../event/EventDoor";
 import { tabItems } from "./navItems";
 
 const iconClass = ({ isActive }: { isActive: boolean }) =>
@@ -15,6 +16,7 @@ export function MobileHeader({ unread }: { unread: number }) {
       <span className="text-lg font-bold tracking-tight text-black">
         Squad<span className="text-green-600">Up</span>
       </span>
+      <EventDoor className="ml-auto mr-1 h-11 gap-1.5 px-3 text-xs max-[359px]:px-2 max-[359px]:[&>svg]:hidden" />
       <div className="-mr-3 flex items-center">
         <NavLink
           to="/notifications"

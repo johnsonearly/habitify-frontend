@@ -19,7 +19,13 @@ import WeeklyReviewPage from "../pages/Review/WeeklyReviewPage";
 import SettingsPage from "../pages/Settings/SettingsPage";
 import CreateHabitPage from "../pages/HabitPage";
 import WelcomePage from "../pages/WelcomePage";
+import EventPage from "../pages/EventPage";
 import ExplorePage from "../pages/ExplorePage";
+import AdminEmailPage from "../pages/Admin";
+import EmailPreferencesPage from "../pages/EmailPreferencesPage";
+import ForgotPasswordPage from "../pages/ForgotPasswordPage";
+import ResetPasswordPage from "../pages/ResetPasswordPage";
+import ConfirmEmailPage from "../pages/ConfirmEmailPage";
 import NewVersion from "../components/app/NewVersion";
 
 
@@ -89,6 +95,26 @@ export const router = createBrowserRouter([
         element: <ExplorePage />,
       },
       {
+        path: "events/:eventId/:place?",
+        element: <EventPage />,
+      },
+      {
+        path: "email-preferences",
+        element: <EmailPreferencesPage />,
+      },
+      {
+        path: "forgot-password",
+        element: <ForgotPasswordPage />,
+      },
+      {
+        path: "reset-password",
+        element: <ResetPasswordPage />,
+      },
+      {
+        path: "confirm-email",
+        element: <ConfirmEmailPage />,
+      },
+      {
         path: "oauth/callback",
         element: <GoogleCallbackPage />,
       },
@@ -151,6 +177,10 @@ export const router = createBrowserRouter([
           {
             path: "settings",
             element: <SettingsPage />,
+          },
+          {
+            path: "admin/email/:section?",
+            element: <AdminEmailPage />,
           },
         ],
       },

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import Button from "../dashboard/ui/Button";
@@ -44,6 +44,16 @@ export default function Tour({ steps: allSteps, onClose }: Props) {
   const titleId = useId();
   const textId = useId();
   const close = useRef(onClose);
+  // Spare room below the page, so its last section can also move up and leave space for the card.
+  useLayoutEffect(() => {
+    const page = document.querySelector("main");
+    if (!page) return;
+    page.style.paddingBottom = "60vh";
+    return () => {
+      page.style.paddingBottom = "";
+    };
+  }, []);
+
   useEffect(() => {
     close.current = onClose;
   }, [onClose]);
@@ -67,8 +77,10 @@ export default function Tour({ steps: allSteps, onClose }: Props) {
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const element = find(step);
     if (element) {
-      const tall = element.getBoundingClientRect().height > window.innerHeight * 0.5;
-      element.scrollIntoView({ block: tall ? "start" : "center", behavior: calm ? "auto" : "smooth" });
+      // Centred if the card still fits above or below it. Otherwise it goes to the top, with the card underneath.
+      const spare = window.innerHeight - element.getBoundingClientRect().height;
+      const roomy = spare / 2 > (cardRef.current?.offsetHeight ?? 0) + 24;
+      element.scrollIntoView({ block: roomy ? "center" : "start", behavior: calm ? "auto" : "smooth" });
     }
     cardRef.current?.focus({ preventScroll: true });
 

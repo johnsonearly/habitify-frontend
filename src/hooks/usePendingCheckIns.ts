@@ -16,6 +16,9 @@ import {
   type PendingCheckIn,
 } from "../utils/pendingCheckIns";
 import { currentUsername } from "../utils/session";
+import { combineRewards } from "../utils/rewards";
+import type { Reward } from "../types";
+import { celebrate } from "./useCelebration";
 import { queryKeys } from "./queryKeys";
 import { useReachable } from "./useConnected";
 
@@ -54,13 +57,17 @@ const send = async () => {
   const username = currentUsername();
   if (!username) return;
   let saved = 0;
+  const rewards: Reward[] = [];
   for (const { habitId, minimum, date } of waiting(username)) {
     if (currentUsername() !== username) break; // never send one person's check-in as someone else
     let kind: string | null = "invalid"; // that day is over
     if (date === todayIso()) {
       usePendingCheckIns.setState({ sendingId: habitId });
       kind = await checkInToHabit(habitId, minimum, date).then(
-        () => null,
+        ({ reward }) => {
+          if (reward) rewards.push(reward);
+          return null;
+        },
         (error) => toApiError(error).kind,
       );
     }
@@ -75,11 +82,12 @@ const send = async () => {
   usePendingCheckIns.setState({ sendingId: null });
   if (saved > 0) {
     await Promise.all(
-      [queryKeys.habitData, queryKeys.user, queryKeys.squads, queryKeys.notifications].map((queryKey) =>
+      [queryKeys.habitData, queryKeys.user, queryKeys.achievements, queryKeys.squads, queryKeys.notifications].map((queryKey) =>
         queryClient.invalidateQueries({ queryKey }),
       ),
     );
     toast.success(saved === 1 ? "Your check-in is saved now." : `Your ${saved} check-ins are saved now.`);
+    if (currentUsername() === username) celebrate(combineRewards(rewards));
   }
   reloadPending();
 };

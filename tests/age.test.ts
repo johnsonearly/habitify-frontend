@@ -4,11 +4,12 @@ import { test } from "node:test";
 import { birthDateProblem } from "../src/utils/age.ts";
 
 test("someone can join from their eighteenth birthday", () => {
-  assert.equal(birthDateProblem("2008-06-15", "2026-06-15"), null);
-  assert.match(birthDateProblem("2008-06-16", "2026-06-15")!, /at least 18/);
-  assert.match(birthDateProblem("2026-06-15", "2026-06-15")!, /at least 18/);
-  assert.match(birthDateProblem("2026-06-16", "2026-06-15")!, /future/);
-  assert.match(birthDateProblem("", "2026-06-15")!, /Enter/);
+  const today = "2026-06-15";
+  assert.equal(birthDateProblem("2008-06-15", today), null);
+  assert.match(birthDateProblem("2008-06-16", today)!, /at least 18/);
+  assert.match(birthDateProblem("2026-06-15", today)!, /at least 18/);
+  assert.match(birthDateProblem("2026-06-16", today)!, /future/);
+  assert.match(birthDateProblem("", today)!, /Enter/);
 });
 
 test("leap day birthdays count from the first of March, as in the backend", () => {

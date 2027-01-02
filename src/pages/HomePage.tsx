@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { MotionConfig, motion, useScroll, useTransform } from "framer-motion";
 
 import Navbar from "../components/Navbar";
@@ -8,8 +8,14 @@ import BenefitsSection from "../components/BenefitsSection";
 import GoalsSection from "../components/GoalSection";
 import StartSection from "../components/StartSection";
 import Footer from "../components/FooterSection";
+import EventLanding from "../components/event/EventLanding";
+import EventStrip from "../components/event/EventStrip";
+import { themeOf } from "../components/event/themes";
+import { useHomepageEvent } from "../hooks/useLiveEvents";
+import { isOver } from "../utils/events";
 
-const HomePage = () => {
+/** The usual homepage. `notice` is a line above it, if there is something to say. */
+const EverydayHome = ({ notice }: { notice: ReactNode }) => {
   const containerRef = useRef<HTMLDivElement>(null);
 
   const { scrollYProgress } = useScroll({
@@ -43,6 +49,7 @@ const HomePage = () => {
         className="pointer-events-none absolute top-1/2 -right-40 -z-10 h-[500px] w-[500px] rounded-full bg-green-50/70 blur-[100px]"
       />
 
+      {notice}
       <Navbar />
 
       <main className="relative z-10 flex w-full flex-col">
@@ -90,6 +97,20 @@ const HomePage = () => {
     </div>
     </MotionConfig>
   );
+};
+
+/** An event that is coming or on takes over the homepage, and gives it back when it ends. */
+const HomePage = () => {
+  const { event, isWaiting, refetch } = useHomepageEvent();
+  const theme = themeOf(event?.theme);
+  const over = event !== null && isOver(event);
+  // Once someone is looking at the usual page it doesn't change under them. They get a line about the event instead.
+  const [everyday, setEveryday] = useState(false);
+  if (!isWaiting && !everyday && (!event || over)) setEveryday(true);
+
+  if (isWaiting) return <div className="min-h-dvh bg-white"><Navbar /></div>;
+  if (event && theme && !over && !everyday) return <EventLanding event={event} theme={theme} onChanged={refetch} />;
+  return <EverydayHome notice={event && theme && <EventStrip event={event} theme={theme} />} />;
 };
 
 export default HomePage;

@@ -5,8 +5,7 @@ import toast from "react-hot-toast";
 import TransitionLink from "../layout/TransitionLink";
 import GoogleButton from "../components/auth/GoogleButton";
 import { useAuthStore } from "../store/useAuthStore";
-import { readDraft } from "../utils/habitDraft";
-import { currentUsername } from "../utils/session";
+import { afterSignIn } from "../utils/nextPage";
 
 const inputClass =
   "h-11 w-full rounded-lg border border-zinc-200 px-3.5 text-base sm:text-sm bg-zinc-50/50 outline-none transition focus:border-zinc-900 focus:bg-white";
@@ -28,9 +27,9 @@ const SignInPage: React.FC = () => {
     const result = await loginUser(formData);
 
     if (result.success) {
-      const draft = readDraft(currentUsername());
-      toast.success(draft?.waiting ? "Welcome back! Your plan is ready to save." : "Welcome back!");
-      navigate(draft?.waiting ? "/create-habit" : "/dashboard");
+      const { to, planWaiting } = afterSignIn();
+      toast.success(planWaiting ? "Welcome back! Your plan is ready to save." : "Welcome back!");
+      navigate(to);
     } else {
       toast.error(useAuthStore.getState().error || "Sign in failed.");
     }
@@ -108,6 +107,9 @@ const SignInPage: React.FC = () => {
                   placeholder="••••••••"
                   className={inputClass}
                 />
+                <TransitionLink to="/forgot-password" className="mt-1 inline-flex min-h-9 items-center text-xs font-semibold text-green-700 hover:underline">
+                  Forgot your password?
+                </TransitionLink>
               </div>
 
               <button

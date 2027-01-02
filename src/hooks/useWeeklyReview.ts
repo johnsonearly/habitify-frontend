@@ -14,7 +14,8 @@ export const useWeeklyReview = (week: string | null) => {
     mutationFn: saveWeeklyReview,
     onSuccess: (saved) => {
       queryClient.setQueryData(queryKeys.review(week ?? "latest"), saved);
-      return queryClient.invalidateQueries({ queryKey: queryKeys.stats });
+      // It can complete a quest in an event, with XP.
+      return Promise.all([queryKeys.stats, queryKeys.events, queryKeys.user].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
     },
   });
   return {

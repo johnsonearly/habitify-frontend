@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { NavLink } from "react-router-dom";
 import { Bell, LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 
+import EventDoor from "../event/EventDoor";
 import { navItems } from "./navItems";
 
 interface Props {
@@ -57,6 +58,7 @@ export default function Sidebar({ onSignOut, unread }: Props) {
       </div>
 
       <nav aria-label="Dashboard" className="flex-1 space-y-1 px-3 py-2">
+        <EventDoor className={`mb-3 h-11 ${collapsed ? "justify-center" : "gap-3 px-3"}`} iconOnly={collapsed} />
         {navItems.map(({ label, path, icon: Icon }) => (
           <NavLink
             key={path}

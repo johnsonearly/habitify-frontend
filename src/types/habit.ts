@@ -1,3 +1,5 @@
+import type { Reward } from "./reward";
+
 export type DayOfWeek = "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY";
 export type PreferredTime = "MORNING" | "AFTERNOON" | "EVENING";
 /** MINIMUM is the small version. It is never counted as a full session. */
@@ -27,6 +29,9 @@ export type HabitCategory =
   | "LIFESTYLE"
   | "ADDICTION_AND_RECOVERY"
   | "GENERAL";
+
+/** What someone wants to get better at. Asked before the first habit, never sent to the backend. */
+export type HabitFocus = "fitness" | "studying" | "reading" | "skill" | "wellness" | "productivity" | "other";
 
 /** Mirrors dto.habit.HabitPlanRequest (create and update). Only title and scheduledDays are required. */
 export interface HabitPlan {
@@ -134,6 +139,9 @@ export interface HabitDTO {
   lastSevenDays: HabitDay[];
   last7Days: ProgressCount;
   last30Days: ProgressCount;
+
+  /** Only in the answer to a check-in: what it brought. */
+  reward?: Reward | null;
 }
 
 /** Mirrors dto.habit.HabitProgressDTO (GET /api/v1/habit/{id}/progress). */

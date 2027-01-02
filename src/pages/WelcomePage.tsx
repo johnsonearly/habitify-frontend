@@ -3,9 +3,13 @@ import { ListTodo, TrendingUp, Users } from "lucide-react";
 import { Navigate, useNavigate } from "react-router-dom";
 
 import Button from "../components/dashboard/ui/Button";
+import Art from "../components/event/Art";
+import { themeOf } from "../components/event/themes";
+import { useLiveEvents } from "../hooks/useLiveEvents";
 import { useFinishGuide } from "../hooks/useGuide";
 import { useHabits } from "../hooks/useHabits";
 import { isSignedIn } from "../utils/session";
+import type { LiveEvent } from "../types";
 
 const IDEAS = [
   { icon: ListTodo, title: "My habits", text: "This is where you create and manage the habits you want to build." },
@@ -28,6 +32,17 @@ export default function WelcomePage() {
   const [signedIn] = useState(isSignedIn);
   const { habits } = useHabits(signedIn);
   const [showIdeas, setShowIdeas] = useState(false);
+  // An event that is on sets the tone. It isn't worth waiting for, so after a moment the usual welcome does.
+  const { events, isLoading } = useLiveEvents();
+  const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setWaited(true), 1200);
+    return () => window.clearTimeout(timer);
+  }, []);
+  const [settled, setSettled] = useState<{ event: LiveEvent | null } | null>(null);
+  if (!settled && (!isLoading || waited)) setSettled({ event: events.find(({ status }) => status === "ACTIVE") ?? null });
+  const event = settled?.event ?? null;
+  const theme = themeOf(event?.theme);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -64,14 +79,21 @@ export default function WelcomePage() {
         </Button>
       </header>
 
-      <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-5 pb-16 pt-6">
+      <main
+        className={`mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-5 pb-16 pt-6 transition-opacity duration-300 ${settled ? "" : "opacity-0"}`}
+      >
+        {theme && !showIdeas && (
+          <div className={`${theme.className} mb-8 rounded-xl bg-night px-4 pb-3 pt-6`}>
+            <Art parts={theme.art.world()} label={theme.art.worldAlt} className="mx-auto max-h-[36svh] w-full" />
+          </div>
+        )}
         <h1
           key={String(showIdeas)}
           ref={headingRef}
           tabIndex={-1}
-          className="text-3xl font-extrabold tracking-tight outline-none sm:text-4xl"
+          className={`text-3xl outline-none sm:text-4xl ${theme && !showIdeas ? "font-game uppercase leading-none" : "font-extrabold tracking-tight"}`}
         >
-          {showIdeas ? "Three things to know" : "Welcome to SquadUp."}
+          {showIdeas ? "Three things to know" : theme && event ? `${event.name} is live.` : "Welcome to SquadUp."}
         </h1>
 
         {showIdeas ? (
@@ -88,32 +110,35 @@ export default function WelcomePage() {
           </ul>
         ) : (
           <div className="mt-5 space-y-4 text-lg leading-relaxed text-gray-600">
-            <p>Building better habits doesn't have to be something you do alone.</p>
-            <p>
-              SquadUp helps you turn personal goals into consistent actions, track your progress and grow alongside people who
-              support your journey.
-            </p>
+            {theme && <p className="text-xl font-semibold text-gray-900">{theme.story.title}</p>}
+            <p>{theme && "You can join in with one habit. "}Pick one small thing you'd like to do more often. Three quick questions and you're set.</p>
+            {!theme && <p>You can do it on your own, or alongside a small squad later. That's up to you.</p>}
           </div>
         )}
 
         <div className="mt-10 flex flex-col gap-3 sm:flex-row">
-          {!showIdeas ? (
-            <Button variant="primary" className="h-12" onClick={() => setShowIdeas(true)}>
-              Let's get started
-            </Button>
-          ) : hasHabits ? (
+          {hasHabits ? (
             <Button variant="primary" className="h-12" onClick={() => navigate("/dashboard", { replace: true })}>
               Back to my dashboard
             </Button>
           ) : (
             <Button variant="primary" className="h-12" onClick={plan}>
-              Plan my first habit
+              {theme ? "LET'S GO" : "Let's go"}
             </Button>
           )}
           <Button className="h-12" onClick={explore}>
-            {showIdeas ? "Look around first" : "Explore first"}
+            Look around first
           </Button>
         </div>
+        {!showIdeas && (
+          <button
+            type="button"
+            onClick={() => setShowIdeas(true)}
+            className="mt-5 w-fit cursor-pointer rounded text-sm font-medium text-gray-600 underline underline-offset-4 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600 pointer-coarse:py-2"
+          >
+            How does SquadUp work?
+          </button>
+        )}
       </main>
     </div>
   );

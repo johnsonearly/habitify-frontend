@@ -1,3 +1,4 @@
+import { AnimatePresence } from "framer-motion";
 import { useState } from "react";
 import { Share, SquarePlus } from "lucide-react";
 import toast from "react-hot-toast";
@@ -25,33 +26,35 @@ function InstallButton({ label }: { label: string }) {
       <Button size="sm" onClick={install}>
         {label}
       </Button>
-      {showSteps && (
-        <Dialog
-          title="Add SquadUp to your home screen"
-          onClose={() => setShowSteps(false)}
-          actions={
-            <Button variant="primary" onClick={() => setShowSteps(false)}>
-              Got it
-            </Button>
-          }
-        >
-          <p>Apple only lets you do this by hand. It takes three taps in Safari:</p>
-          <ol className="list-decimal space-y-2 pl-5">
-            <li>
-              Tap <Share className="mx-0.5 inline h-4 w-4" aria-hidden="true" /> <strong>Share</strong>. If you don't see it, it's
-              behind the ••• button.
-            </li>
-            <li>
-              Scroll down and tap <SquarePlus className="mx-0.5 inline h-4 w-4" aria-hidden="true" />{" "}
-              <strong>Add to Home Screen</strong>.
-            </li>
-            <li>
-              Tap <strong>Add</strong>.
-            </li>
-          </ol>
-          <p>The first time you open it from there, you'll sign in once more.</p>
-        </Dialog>
-      )}
+      <AnimatePresence>
+        {showSteps && (
+          <Dialog
+            title="Add SquadUp to your home screen"
+            onClose={() => setShowSteps(false)}
+            actions={
+              <Button variant="primary" onClick={() => setShowSteps(false)}>
+                Got it
+              </Button>
+            }
+          >
+            <p>Apple only lets you do this by hand. It takes three taps in Safari:</p>
+            <ol className="list-decimal space-y-2 pl-5">
+              <li>
+                Tap <Share className="mx-0.5 inline h-4 w-4" aria-hidden="true" /> <strong>Share</strong>. If you don't see it, it's
+                behind the ••• button.
+              </li>
+              <li>
+                Scroll down and tap <SquarePlus className="mx-0.5 inline h-4 w-4" aria-hidden="true" />{" "}
+                <strong>Add to Home Screen</strong>.
+              </li>
+              <li>
+                Tap <strong>Add</strong>.
+              </li>
+            </ol>
+            <p>The first time you open it from there, you'll sign in once more.</p>
+          </Dialog>
+        )}
+      </AnimatePresence>
     </>
   );
 }

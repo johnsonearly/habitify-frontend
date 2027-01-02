@@ -7,6 +7,7 @@ import { tourSteps } from "../../components/tour/tourSteps";
 import { stillToSee, useFinishGuide } from "../../hooks/useGuide";
 import { useHabitActions } from "../../hooks/useHabitActions";
 import { useTodaysHabits } from "../../hooks/useHabits";
+import { useLiveEvents } from "../../hooks/useLiveEvents";
 import { useStats } from "../../hooks/useStats";
 import { useUser } from "../../hooks/useUser";
 
@@ -16,6 +17,7 @@ export default function DashboardPage() {
   const { user } = useUser();
   const { habits, isLoading, error, refetch } = useTodaysHabits();
   const { stats, isLoading: statsLoading } = useStats();
+  const { events, refetch: refetchEvents } = useLiveEvents();
   const actions = useHabitActions();
   const finishGuide = useFinishGuide();
 
@@ -40,6 +42,8 @@ export default function DashboardPage() {
       <DashboardContent
         user={user}
         stats={stats}
+        events={events}
+        onEventsChanged={refetchEvents}
         habits={habits}
         habitsLoading={isLoading}
         habitsError={error}

@@ -9,6 +9,7 @@ import { dropPending, reloadPending, sendPending } from "../hooks/usePendingChec
 import { forgetDays } from "../utils/offlineDay.ts";
 import { clearDraft } from "../utils/habitDraft.ts";
 import { clearStarterHabit } from "../utils/starterHabit.ts";
+import { forgetEvent } from "../utils/eventIntent.ts";
 
 // Set when the backend couldn't be told about a sign-out, so its session cookie is still in this browser.
 const UNFINISHED = "squadup:unfinished-sign-out";
@@ -40,7 +41,7 @@ interface AuthState {
   /** Google sign-in leaves the session in a cookie; this trades it for an access token. */
   finishGoogleSignIn: () => Promise<{ success: boolean }>;
   /** Finishes a new Google account. The backend remembers who they are in a short-lived cookie. */
-  registerWithGoogle: (dateOfBirth: string) => Promise<{ success: boolean }>;
+  registerWithGoogle: (dateOfBirth: string, emailUpdates: boolean) => Promise<{ success: boolean }>;
   logoutUser: () => Promise<void>;
   clearAuth: () => void;
 }
@@ -113,10 +114,10 @@ loginUser: async (credentials) => {
     }
   },
 
-  registerWithGoogle: async (dateOfBirth) => {
+  registerWithGoogle: async (dateOfBirth, emailUpdates) => {
     set({ isLoading: true, error: null });
     try {
-      const response = await api.post<{ accessToken: string }>(ENDPOINTS.auth.googleSignUp, { dateOfBirth });
+      const response = await api.post<{ accessToken: string }>(ENDPOINTS.auth.googleSignUp, { dateOfBirth, emailUpdates });
       startSession(response.data.accessToken);
       set({ user: null, isLoading: false });
       return { success: true };
@@ -142,6 +143,7 @@ loginUser: async (credentials) => {
       queryClient.clear();
       clearDraft();
       clearStarterHabit();
+      forgetEvent();
       set({ user: null, error: null }); 
     }
   },

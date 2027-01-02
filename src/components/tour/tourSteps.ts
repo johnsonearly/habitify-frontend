@@ -27,7 +27,7 @@ export const tourSteps = (habits: HabitDTO[]): TourStep[] => {
     return [
       {
         title: "Start with one habit",
-        text: "This is your dashboard, and your first habit is what brings it to life. Plan it here. It takes a minute or two.",
+        text: "This is your dashboard, and your first habit is what brings it to life. Plan it here. It only takes a moment.",
         targets: [at("first-habit")],
       },
       {

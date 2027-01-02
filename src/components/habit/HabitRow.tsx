@@ -3,10 +3,13 @@ import { motion } from "framer-motion";
 import { Check, Clock, LoaderCircle } from "lucide-react";
 import { Link } from "react-router-dom";
 
+import CheckMark from "./CheckMark";
 import Button from "../dashboard/ui/Button";
 import Streak from "../dashboard/ui/Streak";
 import WeekStrip from "./WeekStrip";
 import { formatClock, formatDay, todayIso } from "../../utils/date";
+import { themeOf } from "../event/themes";
+import { doneMessage } from "../../utils/encourage";
 import { describeCue, describePlace, describeSchedule } from "../../utils/plan";
 import { usePendingCheckIns } from "../../hooks/usePendingCheckIns";
 import type { HabitActions } from "../../hooks/useHabitActions";
@@ -20,6 +23,8 @@ interface Props {
   /** Off for sample habits, which have no page of their own. */
   linked?: boolean;
 }
+
+let turn = new Date().getDate(); // where in the list of messages to go on
 
 const textButton =
   "mt-1 cursor-pointer rounded text-sm font-medium text-gray-500 underline underline-offset-4 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600 disabled:opacity-50 pointer-coarse:py-2 pointer-coarse:pr-4";
@@ -37,6 +42,7 @@ const planLine = (habit: HabitDTO) =>
 
 export default function HabitRow({ habit, actions, detailed = false, linked = true }: Props) {
   const [burst, setBurst] = useState(false);
+  const [justDone, setJustDone] = useState<{ xp: number | null; message: string } | null>(null);
   const [showOptions, setShowOptions] = useState(false);
   const circleRef = useRef<HTMLButtonElement>(null);
   const refocus = useRef(false);
@@ -54,11 +60,20 @@ export default function HabitRow({ habit, actions, detailed = false, linked = tr
 
   const checkIn = async (minimum = false) => {
     // Only celebrate once the backend confirms the check-in.
-    if (await actions.checkIn(habit.habitId, minimum)) setBurst(true);
+    const saved = await actions.checkIn(habit.habitId, minimum);
+    if (!saved) return;
+    setBurst(true);
+    const event = saved.reward?.event;
+    const theme = themeOf(event?.theme);
+    setJustDone({
+      xp: saved.reward?.xp ?? null,
+      message: event?.quests.length ? "Quest completed!" : minimum ? "You kept it going." : doneMessage(habit, saved, turn++, event && theme && { done: event.done, reactions: theme.reactions }),
+    });
   };
 
   const undo = () => {
     refocus.current = true;
+    setJustDone(null);
     void actions.undoCheckIn(habit.habitId);
   };
 
@@ -69,11 +84,26 @@ export default function HabitRow({ habit, actions, detailed = false, linked = tr
     circleRef.current?.focus();
   }, [pending]);
 
+  const news = (done || small) && !waiting ? justDone : null;
+  const earned = news?.xp ? (
+    <motion.span
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4, delay: 0.15, ease: "easeOut" }}
+      className="ml-2 inline-block rounded-full bg-green-100 px-2 text-sm font-semibold tabular-nums text-green-800"
+    >
+      +{news.xp} XP
+    </motion.span>
+  ) : null;
+
   const details = planLine(habit);
   const next = habit.nextDate && habit.nextDate !== todayIso() ? `Next: ${formatDay(habit.nextDate)}` : null;
 
   return (
-    <li className={`px-4 py-5 transition-colors duration-300 sm:px-6 ${done ? "bg-green-50/50" : ""}`}>
+    <li className={`px-4 py-5 transition-colors duration-300 sm:px-6 ${done ? "bg-green-50/50" : ""} ${done && news ? "motion-safe:animate-done" : ""}`}>
+      <p role="status" className="sr-only">
+        {news && `${habit.title}: saved. ${news.message}${news.xp ? ` You earned ${news.xp} XP.` : ""}`}
+      </p>
       <div className="flex items-start gap-4">
         {/* The check-in control: a circle that fills in when you're done */}
         <motion.button
@@ -113,7 +143,10 @@ export default function HabitRow({ habit, actions, detailed = false, linked = tr
           ) : waiting ? (
             <Clock className="h-5 w-5" aria-hidden="true" />
           ) : (
-            <Check className="h-5 w-5" strokeWidth={3} aria-hidden="true" />
+            <>
+              {!done && <Check className="h-5 w-5" strokeWidth={3} aria-hidden="true" />}
+              <CheckMark shown={done} />
+            </>
           )}
         </motion.button>
 
@@ -138,11 +171,15 @@ export default function HabitRow({ habit, actions, detailed = false, linked = tr
               </p>
             ) : small ? (
               <p className="mt-1 text-sm text-gray-600">
-                <span className="font-medium text-green-700">Small version done.</span> Got more in you? Tap the circle for the
+                <span className="font-medium text-green-700">Small version done.</span>
+                {earned} Got more in you? Tap the circle for the
                 full session.
               </p>
             ) : done ? (
-              <p className="mt-1 text-sm font-medium text-green-700">Done for today. Nice one.</p>
+              <p className="mt-1 text-sm font-medium text-green-700">
+                Done for today. {news?.message}
+                {earned}
+              </p>
             ) : (
               details && <p className="mt-1 text-sm text-gray-600 [overflow-wrap:anywhere]">{details}</p>
             )}

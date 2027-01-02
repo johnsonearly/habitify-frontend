@@ -54,6 +54,16 @@ export const toApiError = (error: unknown): ApiError => {
   return new ApiError("unknown");
 };
 
+/**
+ * For forms where the backend knows better than we do what is wrong with an answer, such as a time in someone's quiet
+ * hours. Only for refusals (400 and 409), whose text the backend writes for people.
+ */
+export const refusalOf = (error: unknown): string => {
+  const { status, message } = toApiError(error);
+  const said = isAxiosError<{ message?: unknown }>(error) ? error.response?.data?.message : null;
+  return (status === 400 || status === 409) && typeof said === "string" && said.length < 200 ? said : message;
+};
+
 /** What to say about a query. Losing the connection doesn't make what is already on screen wrong, so that stays. */
 export const queryError = (query: { data: unknown; error: unknown }): ApiError | null => {
   if (!query.error) return null;

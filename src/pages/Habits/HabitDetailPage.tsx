@@ -1,3 +1,4 @@
+import { AnimatePresence } from "framer-motion";
 import { useState, type ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
@@ -257,45 +258,49 @@ function ManageHabit({ habit, actions }: { habit: HabitDTO; actions: HabitAction
         </Button>
       </section>
 
-      {confirming === "stop" && (
-        <Dialog
-          title={`Stop "${habit.title}"?`}
-          onClose={keepIt}
-          actions={
-            <>
-              <Button onClick={keepIt}>Keep it</Button>
-              <Button disabled={busy} onClick={() => finish(archive, "Stopped. Your progress is kept.")}>
-                {isSaving ? "Stopping..." : "Stop habit"}
-              </Button>
-            </>
-          }
-        >
-          <p>It leaves your list and can't be restarted. If you might come back to it, pause it instead.</p>
-          <p>Your check-ins stay in your weekly progress and reviews, and you keep your XP.</p>
-          {habit.groupId && <p>You'll also leave the squad this habit is in.</p>}
-        </Dialog>
-      )}
-      {confirming === "delete" && (
-        <Dialog
-          title={`Delete "${habit.title}"?`}
-          onClose={keepIt}
-          actions={
-            <>
-              <Button onClick={keepIt}>Keep it</Button>
-              <Button variant="danger" disabled={busy} onClick={() => finish(() => remove(), "Deleted.")}>
-                {isDeleting ? "Deleting..." : "Delete for good"}
-              </Button>
-            </>
-          }
-        >
-          <p>
-            This erases the habit, every check-in and its streak, also from your weekly progress and past reviews.{" "}
-            <span className="font-semibold text-gray-900">It can't be undone.</span>
-          </p>
-          <p>You keep the XP you earned.</p>
-          {habit.groupId && <p>You'll also leave the squad this habit is in.</p>}
-        </Dialog>
-      )}
+      <AnimatePresence>
+        {confirming === "stop" && (
+          <Dialog
+            title={`Stop "${habit.title}"?`}
+            onClose={keepIt}
+            actions={
+              <>
+                <Button onClick={keepIt}>Keep it</Button>
+                <Button disabled={busy} onClick={() => finish(archive, "Stopped. Your progress is kept.")}>
+                  {isSaving ? "Stopping..." : "Stop habit"}
+                </Button>
+              </>
+            }
+          >
+            <p>It leaves your list and can't be restarted. If you might come back to it, pause it instead.</p>
+            <p>Your check-ins stay in your weekly progress and reviews, and you keep your XP.</p>
+            {habit.groupId && <p>You'll also leave the squad this habit is in.</p>}
+          </Dialog>
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {confirming === "delete" && (
+          <Dialog
+            title={`Delete "${habit.title}"?`}
+            onClose={keepIt}
+            actions={
+              <>
+                <Button onClick={keepIt}>Keep it</Button>
+                <Button variant="danger" disabled={busy} onClick={() => finish(() => remove(), "Deleted.")}>
+                  {isDeleting ? "Deleting..." : "Delete for good"}
+                </Button>
+              </>
+            }
+          >
+            <p>
+              This erases the habit, every check-in and its streak, also from your weekly progress and past reviews.{" "}
+              <span className="font-semibold text-gray-900">It can't be undone.</span>
+            </p>
+            <p>You keep the XP and achievements you earned.</p>
+            {habit.groupId && <p>You'll also leave the squad this habit is in.</p>}
+          </Dialog>
+        )}
+      </AnimatePresence>
     </>
   );
 }

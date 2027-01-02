@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/inter";
+@import "@fontsource/bungee/latin-400.css"; /* events only; the browser fetches it when one is on screen */
 
 @custom-variant dark (&:is(.dark *));
 
@@ -11,12 +12,18 @@
 
   /* 1. Map the animation classes to their keyframes */
   --animate-slide-down: slideDown 0.6s cubic-bezier(0.85, 0, 0.15, 1) forwards;
+  --animate-done: done 0.6s ease-out;
   --animate-fade-out: fadeOut 0.3s ease-out forwards;
 
   /* 2. Define the keyframes inside the theme block */
   @keyframes slideDown {
     0% { transform: translateY(-100%); }
     100% { transform: translateY(100%); }
+  }
+
+  /* A check-in was saved: the row lights up and settles */
+  @keyframes done {
+    0% { background-color: var(--color-green-100); }
   }
 
   @keyframes fadeOut {
@@ -174,3 +181,105 @@
 .animate-fade-in {
   animation: fadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+
+/* ---------- Events ----------
+   An event has its own colours and letters. A theme (components/event/themes.ts) names the class that sets them, so
+   another event can bring others. The dark one is also the ink on all the bright ones. */
+@theme inline {
+  --font-game: 'Bungee', var(--font-sans);
+  --color-night: var(--event-night);
+  --color-dusk: var(--event-dusk);
+  --color-sun: var(--event-sun);
+  --color-coral: var(--event-coral);
+  --color-sky: var(--event-sky);
+  --color-lime: var(--event-lime);
+  --color-grass: var(--event-grass);
+}
+
+.event-huss {
+  --event-night: #10194a;
+  --event-dusk: #1f2c70;
+  --event-sun: #ffc928;
+  --event-coral: #ff6b6f;
+  --event-sky: #5cc8ff;
+  --event-lime: #b9f23d;
+  --event-grass: #35c763;
+}
+
+@layer components {
+  /* Letters cut out of a block */
+  .game-title {
+    font-family: var(--font-game);
+    line-height: 0.95;
+    text-transform: uppercase;
+    text-shadow: 0 0.02em 0 var(--edge), 0 0.04em 0 var(--edge), 0 0.06em 0 var(--edge), 0 0.08em 0 var(--edge), 0 0.1em 0 var(--edge);
+  }
+
+  /* A button you can push in */
+  .game-button {
+    display: inline-flex;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    border-radius: 0.6rem;
+    font-family: var(--font-game);
+    line-height: 1.1;
+    text-align: center;
+    text-transform: uppercase;
+    color: var(--event-night);
+    background: var(--face);
+    box-shadow: 0 0.4rem 0 var(--edge);
+    transition: transform 80ms, box-shadow 80ms, filter 150ms;
+  }
+  .game-button:hover { filter: brightness(1.06); }
+  .game-button:active { transform: translateY(0.4rem); box-shadow: 0 0 0 var(--edge); }
+  .game-button:focus-visible { outline: 3px solid var(--ring-color, #ffffff); outline-offset: 0.3rem; }
+  .game-button:disabled { cursor: default; opacity: 0.6; filter: none; }
+
+  /* The wall between two zones */
+  .game-edge {
+    height: 1.25rem;
+    background: repeating-linear-gradient(90deg, var(--edge) 0 2.5rem, transparent 2.5rem 5rem);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .art-bob { animation: art-bob 1.1s ease-in-out infinite; }
+  .art-jump { animation: art-jump 0.9s cubic-bezier(0.3, 0, 0.4, 1) infinite; }
+  .art-flicker { animation: art-flicker 0.7s steps(3) infinite; }
+  .art-sway { animation: art-sway 2.4s ease-in-out infinite; }
+  .art-glow { animation: art-glow 1.5s ease-in-out infinite; }
+}
+
+/* The entrance on the homepage: three stomps, the town feels each of them, and then Huss walks in. It happens once
+   (see hooks/useEntrance.ts), nothing waits for it, and without `.entrance` everything is simply where it ends up. */
+@media (prefers-reduced-motion: no-preference) {
+  .entrance .entrance-world { animation: entrance-rise 0.7s ease-out both; }
+  .entrance .entrance-word { animation: entrance-stomp 0.3s cubic-bezier(0.5, 0, 0.9, 0.4) calc(0.25s + var(--i) * 0.42s) both; }
+  .entrance .entrance-shake { animation: entrance-shake 0.42s linear 0.52s 3; }
+  .entrance .entrance-title { animation: entrance-settle 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) 1.65s both; }
+  .entrance .entrance-live { animation: entrance-fade 0.3s ease-out 1.55s both; }
+  .entrance .entrance-host { animation: entrance-walk 0.85s linear 2s both; }
+  .entrance .entrance-bubble { animation: entrance-pop 0.3s cubic-bezier(0.2, 1.6, 0.4, 1) 2.75s both; }
+}
+@keyframes entrance-rise { from { opacity: 0; transform: translateY(2rem); } }
+@keyframes entrance-stomp { from { opacity: 0; transform: scale(3.2); } 40% { opacity: 1; } }
+@keyframes entrance-shake { 0%, 60%, 100% { transform: none; } 12% { transform: translate(-5px, 5px) rotate(-0.5deg); } 26% { transform: translate(5px, -3px) rotate(0.4deg); } 42% { transform: translate(-2px, 1px); } }
+@keyframes entrance-settle { from { opacity: 0; transform: scale(1.35); } }
+@keyframes entrance-fade { from { opacity: 0; } }
+@keyframes entrance-walk {
+  0% { opacity: 0; transform: translate(-9rem, 0); }
+  15% { opacity: 1; transform: translate(-7rem, -1.4rem) rotate(-6deg); }
+  30% { transform: translate(-5rem, 0); }
+  45% { transform: translate(-3.2rem, -1.4rem) rotate(6deg); }
+  60% { transform: translate(-1.4rem, 0); }
+  80% { transform: translate(0, -1.8rem) rotate(-4deg); }
+}
+@keyframes entrance-pop { from { opacity: 0; transform: scale(0.5); } }
+
+@keyframes art-bob { 50% { transform: translateY(-3px); } }
+@keyframes art-jump { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-9px); } }
+@keyframes art-flicker { 50% { transform: translateY(-1.5px); } }
+@keyframes art-sway { 50% { transform: translateX(3px); } }
+@keyframes art-glow { 50% { opacity: 0.8; } }

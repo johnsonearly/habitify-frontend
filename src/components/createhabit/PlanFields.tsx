@@ -4,14 +4,14 @@ import MoreInfo from "../dashboard/ui/MoreInfo";
 import Select from "../dashboard/ui/Select";
 import SuggestionTags from "./SuggestionTags";
 import {
-  ACTION_SUGGESTIONS,
   MINUTE_OPTIONS,
   PLACE_SUGGESTIONS,
   cueSuggestions,
+  ideasFor,
   minimumSuggestions,
 } from "./suggestions";
 import { EVERY_DAY, WEEK, WEEKDAYS, cuePrefix } from "../../utils/plan";
-import type { DayOfWeek, HabitPlan, PreferredTime } from "../../types";
+import type { DayOfWeek, HabitFocus, HabitPlan, PreferredTime } from "../../types";
 
 // The plan's fields, shared by the guided flow (one group per step) and the edit page (all at once).
 
@@ -51,18 +51,18 @@ function Group({ id, label, hint, children }: { id?: string; label: string; hint
   );
 }
 
-export function ActionField({ plan, onChange, label = "What do you want to do?" }: FieldsProps & { label?: string }) {
+export function ActionField({ plan, onChange, label = "What do you want to do?", focus = null }: FieldsProps & { label?: string; focus?: HabitFocus | null }) {
   return (
     <Group label={label}>
       <input
         value={plan.title}
         onChange={(e) => onChange({ title: e.target.value })}
-        placeholder="Read, go for a run, study Java..."
+        placeholder="Type your own, or pick one below"
         maxLength={100}
         aria-label={label}
         className={inputClass}
       />
-      {!plan.title && <SuggestionTags suggestions={ACTION_SUGGESTIONS} onSelect={(title) => onChange({ title })} />}
+      {!plan.title && <SuggestionTags suggestions={ideasFor(focus)} onSelect={(title) => onChange({ title })} />}
       <MoreInfo question="What makes a good habit?" className="mt-3">
         A small, specific action you can realistically repeat. “Read one chapter” is easier to keep up than “read more”.
       </MoreInfo>
@@ -97,7 +97,7 @@ export function DurationField({ plan, onChange }: FieldsProps) {
   );
 }
 
-export function DaysField({ plan, onChange }: FieldsProps) {
+function DayToggles({ plan, onChange }: FieldsProps) {
   const toggle = (day: DayOfWeek) =>
     onChange({
       scheduledDays: plan.scheduledDays.includes(day)
@@ -106,7 +106,7 @@ export function DaysField({ plan, onChange }: FieldsProps) {
     });
 
   return (
-    <Group id="time" label="Which days?">
+    <>
       <div className="flex gap-1.5 sm:gap-2">
         {WEEK.map(({ value, short, label }) => (
           <button
@@ -121,6 +121,19 @@ export function DaysField({ plan, onChange }: FieldsProps) {
           </button>
         ))}
       </div>
+      {plan.scheduledDays.length === 0 && (
+        <p role="alert" className="mt-2 text-sm text-red-600">
+          Pick at least one day.
+        </p>
+      )}
+    </>
+  );
+}
+
+export function DaysField({ plan, onChange }: FieldsProps) {
+  return (
+    <Group id="time" label="Which days?">
+      <DayToggles plan={plan} onChange={onChange} />
       <div className="mt-3 flex gap-4 text-sm font-medium text-gray-600">
         <button type="button" className="cursor-pointer underline-offset-4 hover:text-gray-900 hover:underline" onClick={() => onChange({ scheduledDays: EVERY_DAY })}>
           Every day
@@ -129,10 +142,38 @@ export function DaysField({ plan, onChange }: FieldsProps) {
           Weekdays
         </button>
       </div>
-      {plan.scheduledDays.length === 0 && (
-        <p role="alert" className="mt-2 text-sm text-red-600">
-          Pick at least one day.
-        </p>
+    </Group>
+  );
+}
+
+const isWeekdays = (days: DayOfWeek[]) => days.length === WEEKDAYS.length && WEEKDAYS.every((day) => days.includes(day));
+
+/** The same choice with the two usual answers first. The seven days only appear for whoever wants them. */
+export function FrequencyField({ plan, onChange }: FieldsProps) {
+  const daily = plan.scheduledDays.length === EVERY_DAY.length;
+  const weekdays = isWeekdays(plan.scheduledDays);
+  const [picking, setPicking] = useState(!daily && !weekdays);
+  const choose = (scheduledDays: DayOfWeek[]) => {
+    setPicking(false);
+    onChange({ scheduledDays });
+  };
+  return (
+    <Group label="How often?">
+      <div className="flex flex-wrap gap-2">
+        <Choice selected={!picking && daily} onClick={() => choose(EVERY_DAY)}>
+          Every day
+        </Choice>
+        <Choice selected={!picking && weekdays} onClick={() => choose(WEEKDAYS)}>
+          Weekdays
+        </Choice>
+        <Choice selected={picking} onClick={() => setPicking(true)}>
+          Pick days
+        </Choice>
+      </div>
+      {picking && (
+        <div className="mt-4">
+          <DayToggles plan={plan} onChange={onChange} />
+        </div>
       )}
     </Group>
   );
@@ -154,7 +195,7 @@ const REMINDERS = [
 ];
 
 /** A part of the day, or an exact time. Only an exact time can have a reminder. */
-export function TimeField({ plan, onChange }: FieldsProps) {
+export function TimeField({ plan, onChange, withReminder = true }: FieldsProps & { withReminder?: boolean }) {
   const exact = plan.plannedAt !== null;
   return (
     <Group id="reminder" label="What time?">
@@ -181,15 +222,17 @@ export function TimeField({ plan, onChange }: FieldsProps) {
             onChange={(e) => e.target.value && onChange({ plannedAt: e.target.value })}
             className="h-10 rounded-full border border-gray-200 bg-white px-4 text-base outline-none transition focus:border-green-500"
           />
-          <Select
-            ariaLabel="Reminder"
-            wide
-            value={plan.reminderMinutesBefore === null ? "none" : String(plan.reminderMinutesBefore)}
-            onChange={(value) => onChange({ reminderMinutesBefore: value === "none" ? null : Number(value) })}
-            options={REMINDERS}
-          />
+          {withReminder && (
+            <Select
+              ariaLabel="Reminder"
+              wide
+              value={plan.reminderMinutesBefore === null ? "none" : String(plan.reminderMinutesBefore)}
+              onChange={(value) => onChange({ reminderMinutesBefore: value === "none" ? null : Number(value) })}
+              options={REMINDERS}
+            />
+          )}
         </div>
-      ) : (
+      ) : withReminder && (
         <p className="mt-2 text-sm text-gray-600">Choose an exact time if you'd like a reminder.</p>
       )}
     </Group>

@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from "react";
 
+import { PartyPopper } from "lucide-react";
+
 import Button from "../dashboard/ui/Button";
 import ProgressBar from "../dashboard/ui/ProgressBar";
 import { setSquadGoal } from "../../api/services/squads.service";
@@ -91,6 +93,9 @@ export default function SquadGoal({ squad }: { squad: Squad }) {
           {weeklyTarget !== null && (
             <>
               <p className="mt-0.5 text-sm text-gray-600">
+                {weeklyDone >= weeklyTarget && (
+                  <PartyPopper className="mr-1.5 inline h-5 w-5 align-text-bottom text-green-600" aria-hidden="true" />
+                )}
                 {weeklyDone >= weeklyTarget
                   ? `You got there together: ${weeklyDone} sessions this week.`
                   : `${weeklyDone} of ${weeklyTarget} sessions together this week. Counts people who share theirs.`}

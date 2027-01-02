@@ -4,6 +4,7 @@ import toast from "react-hot-toast";
 import { checkInToHabit, pauseHabit, rescheduleHabit, resumeHabit, skipHabit, undoCheckIn } from "../api/services/habits.service";
 import { toApiError } from "../api/errors";
 import { formatDay, todayIso } from "../utils/date";
+import { celebrate, endCelebration } from "./useCelebration";
 import { cancelPending, keepForLater } from "./usePendingCheckIns";
 import { queryKeys } from "./queryKeys";
 import type { HabitDTO, MissReason } from "../types";
@@ -41,7 +42,7 @@ const undone = (habit: HabitDTO) => {
 /**
  * Everything a user can say about a planned day. Nothing is updated optimistically: the backend owns
  * streaks, XP and progress, so after each call we refetch and show what it says.
- * Each function resolves true only when the backend confirmed the change.
+ * Each function resolves to the habit as the backend saved it, or to null when it wasn't saved.
  */
 export const useHabitActions = () => {
   const queryClient = useQueryClient();
@@ -57,38 +58,38 @@ export const useHabitActions = () => {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.habitData }),
         queryClient.invalidateQueries({ queryKey: queryKeys.user }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.achievements }),
         queryClient.invalidateQueries({ queryKey: queryKeys.squads }),
         queryClient.invalidateQueries({ queryKey: queryKeys.notifications }),
       ]),
   });
 
-  const perform = async (action: Action, success: string | ((habit: HabitDTO) => string)): Promise<boolean> => {
+  const perform = async (action: Action, success: string | null | ((habit: HabitDTO) => string)): Promise<HabitDTO | null> => {
     const day = todayIso(); // a slow answer can arrive after midnight
     try {
       const habit = await mutation.mutateAsync(action);
-      toast.success(typeof success === "string" ? success : success(habit));
-      return true;
+      if (success) toast.success(typeof success === "string" ? success : success(habit));
+      if (action.type === "undo") endCelebration(); // it may be about the check-in that is gone now
+      celebrate(habit.reward);
+      return habit;
     } catch (error) {
       const apiError = toApiError(error);
       if (apiError.kind === "network" && action.type === "check-in") {
         keepForLater(action.habitId, action.minimum, day);
         toast("No connection. This check-in waits on this device and isn't saved yet.");
-        return false;
+        return null;
       }
       if (apiError.kind === "conflict") {
         toast(action.type === "undo" ? "There was nothing left to undo." : "That day was already recorded. You're all caught up.");
       }
       else toast.error(apiError.message);
-      return false;
+      return null;
     }
   };
 
   return {
-    checkIn: (habitId: string, minimum = false) =>
-      perform(
-        { type: "check-in", habitId, minimum },
-        minimum ? "Small version done. You kept it going." : "Checked in. Nicely done.",
-      ),
+    /** The habit's own row says how it went, so there is no message on top of that. */
+    checkIn: (habitId: string, minimum = false) => perform({ type: "check-in", habitId, minimum }, null),
     undoCheckIn: (habitId: string) => perform({ type: "undo", habitId }, undone),
     /** Takes back a check-in that is still waiting for a connection. */
     cancelPending,

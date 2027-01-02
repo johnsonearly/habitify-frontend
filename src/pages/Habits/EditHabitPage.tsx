@@ -70,10 +70,17 @@ function EditForm({ habit }: { habit: HabitDTO }) {
         {!habit.milestoneTarget && <DurationField plan={plan} onChange={change} />}
         <DaysField plan={plan} onChange={change} />
         <TimeField plan={plan} onChange={change} />
+
+        <div className="border-t border-gray-100 pt-8">
+          <h2 id="easier" className="scroll-mt-8 text-lg font-bold tracking-tight text-gray-900">
+            Make this habit easier to stick to
+          </h2>
+          <p className="mt-1 text-sm text-gray-600">All optional. One of these is often enough.</p>
+        </div>
         <CueField plan={plan} onChange={change} />
-        <PlaceField plan={plan} onChange={change} />
         <MinimumField plan={plan} onChange={change} />
         <BackupField plan={plan} onChange={change} />
+        <PlaceField plan={plan} onChange={change} />
         <OutcomeField plan={plan} onChange={change} />
 
         {error && (

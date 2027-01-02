@@ -10,20 +10,31 @@ import Button from "./ui/Button";
 import EmptyState from "./ui/EmptyState";
 import PageHeader from "./ui/PageHeader";
 import { InstallSuggestion } from "../app/InstallApp";
+import EventCard from "../event/EventCard";
 import InsightNote from "../progress/InsightNote";
+import EasierNote from "../habit/EasierNote";
 import RecoveryCard from "../habit/RecoveryCard";
 import SquadGlimpse from "./SquadGlimpse";
 import { buttonClass } from "./ui/buttonStyles";
 import RecentProgress from "../progress/RecentProgress";
+import ChallengeCard from "../reward/ChallengeCard";
+import LevelLink from "../reward/LevelLink";
+import { todayMessage } from "../../utils/encourage";
+import { dismiss, wasDismissed } from "../../utils/deviceNotes";
+import { couldBeEasier } from "../../utils/easier";
+import { momentOf } from "../../utils/events";
 import { firstStep } from "../../utils/firstStep";
 import { formatDashboardDate, getGreeting } from "../../utils/date";
 import type { ApiError } from "../../api/errors";
 import type { HabitActions } from "../../hooks/useHabitActions";
-import type { DashboardStats, HabitDTO, UserProfileDTO } from "../../types";
+import type { DashboardStats, HabitDTO, LiveEvent, UserProfileDTO } from "../../types";
 
 interface Props {
   user: UserProfileDTO | null;
   stats: DashboardStats | null;
+  events: LiveEvent[];
+  /** A countdown reached zero. */
+  onEventsChanged: () => void;
   habits: HabitDTO[];
   habitsLoading: boolean;
   habitsError: ApiError | null;
@@ -34,20 +45,11 @@ interface Props {
   onDeclineTour: () => void;
 }
 
-/** Sets the tone for the day. The numbers are next to the list itself. */
-const todayMessage = (habits: HabitDTO[], today: HabitDTO[]) => {
-  if (habits.length === 0) return "Let's start with one small habit.";
-  if (habits.every((habit) => habit.paused)) return "You're taking a break. Come back whenever you like.";
-  if (today.length === 0) return "Nothing planned today. Enjoy the break.";
-  if (today.every((habit) => habit.completedToday)) return "All done for today. Nicely done.";
-  if (today.every((habit) => habit.todayStatus)) return "That's everything for today.";
-  if (today.some((habit) => habit.completedToday || habit.todayStatus === "MINIMUM")) return "Good going. Carry on when you're ready.";
-  return today.length === 1 ? "One thing to do today." : "Start with the easy one.";
-};
-
 export default function DashboardContent({
   user,
   stats,
+  events,
+  onEventsChanged,
   habits,
   habitsLoading,
   habitsError,
@@ -61,7 +63,13 @@ export default function DashboardContent({
   const today = habits.filter((habit) => habit.plannedToday);
   const isNew = !habitsLoading && !habitsError && habits.length === 0;
   const [, reread] = useReducer((n: number) => n + 1, 0); // "Got it" is remembered on the device, not in React
-  const first = firstStep(user, habits);
+  const first = firstStep(user, habits, events.reduce((sum, { participation }) => sum + (participation?.xpEarned ?? 0), 0));
+  const easier = first || wasDismissed("easier") ? null : couldBeEasier(habits);
+  // One event at a time. Waving it away only hides what was on screen: joining it later brings it back.
+  const event = events
+    .map((live) => ({ live, moment: momentOf(live) }))
+    .find(({ live, moment }) => moment && !wasDismissed(`event:${live.id}:${moment}`));
+  const inEvent = event?.live.status === "ACTIVE" && event.live.participation !== null;
   const allPaused = habits.length > 0 && habits.every((habit) => habit.paused);
 
   return (
@@ -69,19 +77,12 @@ export default function DashboardContent({
       <PageHeader
         eyebrow={formatDashboardDate()}
         title={firstName ? `${getGreeting()}, ${firstName}` : getGreeting()}
-        subtitle={habitsLoading ? "Getting your day ready..." : habitsError ? "" : todayMessage(habits, today)}
+        subtitle={habitsLoading ? "Getting your day ready..." : habitsError ? "" : todayMessage(habits)}
         action={
           // Someone new gets one clear button, in the empty list below.
           !isNew && (
             <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-              {user && (
-                <Link
-                  to="/profile"
-                  className="rounded text-sm text-gray-600 underline-offset-4 pointer-coarse:py-3 hover:text-gray-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-600"
-                >
-                  Level {user.level} · {user.xp.toLocaleString()} XP
-                </Link>
-              )}
+              {user && <LevelLink user={user} />}
               <Link to="/create-habit" data-tour="add-habit" className={buttonClass("primary")}>
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 Add habit
@@ -97,10 +98,23 @@ export default function DashboardContent({
         </p>
       )}
 
+      {/* A first habit already mentions it, and without one there is nothing to play with yet. */}
+      {event?.moment && habits.length > 0 && first?.kind !== "first-habit" && (
+        <EventCard
+          event={event.live}
+          moment={event.moment}
+          onChanged={onEventsChanged}
+          onClose={() => {
+            dismiss(`event:${event.live.id}:${event.moment!}`);
+            reread();
+          }}
+        />
+      )}
+
       <div className="grid gap-10 lg:grid-cols-5">
         <div className="min-w-0 space-y-10 lg:col-span-3">
           {user && first ? (
-            <FirstSteps key={first.kind} step={first} user={user} onShowAround={onStartTour} onClose={reread} />
+            <FirstSteps key={first.kind} step={first} user={user} event={event?.live ?? null} onShowAround={onStartTour} onClose={reread} />
           ) : (
             offerTour &&
             !habitsLoading &&
@@ -151,6 +165,8 @@ export default function DashboardContent({
 
         {habits.length > 0 && (
           <div className="min-w-0 space-y-10 lg:col-span-2">
+            {/* After the first check-in, so a first day stays simple. */}
+            {stats?.challenge && user && user.xp > 0 && !first && !inEvent && <ChallengeCard challenge={stats.challenge} />}
             {stats && <RecentProgress stats={stats} />}
             {stats?.reviewWeek && (
               <section className="flex flex-wrap items-center justify-between gap-3 border-y border-gray-200/70 py-4">
@@ -160,7 +176,21 @@ export default function DashboardContent({
                 </Link>
               </section>
             )}
-            {stats?.insight && <InsightNote insight={stats.insight} />}
+            {/* One suggestion at a time. */}
+            {stats?.insight ? (
+              <InsightNote insight={stats.insight} />
+            ) : (
+              stats &&
+              easier && (
+                <EasierNote
+                  habit={easier}
+                  onClose={() => {
+                    dismiss("easier");
+                    reread();
+                  }}
+                />
+              )
+            )}
             <SquadGlimpse />
             {/* Only once someone has found a use for the app. */}
             {user && user.xp > 0 && !first && <InstallSuggestion />}

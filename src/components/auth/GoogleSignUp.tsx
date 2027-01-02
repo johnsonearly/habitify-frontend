@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 
 import BirthDateField from "./BirthDateField";
+import EmailConsent from "./EmailConsent";
 import { useAuthStore } from "../../store/useAuthStore";
 import { birthDateProblem } from "../../utils/age";
 
@@ -8,6 +9,7 @@ import { birthDateProblem } from "../../utils/age";
 export default function GoogleSignUp({ onDone }: { onDone: () => void }) {
   const { registerWithGoogle, isLoading } = useAuthStore();
   const [dateOfBirth, setDateOfBirth] = useState("");
+  const [emailUpdates, setEmailUpdates] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -17,7 +19,7 @@ export default function GoogleSignUp({ onDone }: { onDone: () => void }) {
     setProblem(found);
     setError(null);
     if (found) return;
-    const { success } = await registerWithGoogle(dateOfBirth);
+    const { success } = await registerWithGoogle(dateOfBirth, emailUpdates);
     if (success) onDone();
     else setError(useAuthStore.getState().error);
   };
@@ -36,6 +38,7 @@ export default function GoogleSignUp({ onDone }: { onDone: () => void }) {
           setProblem(null);
         }}
       />
+      <EmailConsent checked={emailUpdates} onChange={setEmailUpdates} />
       {error && (
         <p role="alert" className="text-sm text-red-600">
           {error}

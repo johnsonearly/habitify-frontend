@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 
 import LoadError from "./ui/LoadError";
 import Panel from "./ui/Panel";
@@ -54,9 +55,33 @@ export default function HabitSection({
 
   return (
     <section data-tour="today">
-      <SectionHeading title={heading} meta={showCount && `${done} of ${habits.length} done`} />
+      <SectionHeading title={heading} meta={
+          showCount && (
+            <AnimatePresence initial={false}>
+              <motion.span
+                key={done}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3 }}
+                className="block tabular-nums"
+              >
+                {done} of {habits.length} done
+              </motion.span>
+            </AnimatePresence>
+          )
+        }
+      />
 
       <Panel className="overflow-hidden">
+        {/* The same count as a line along the top. With a single habit, its circle says it all. */}
+        {showCount && habits.length > 1 && (
+          <div aria-hidden="true" className="h-1 bg-gray-100">
+            <div
+              className="h-full bg-green-600 transition-[width] duration-500 ease-out motion-reduce:transition-none"
+              style={{ width: `${(done / habits.length) * 100}%` }}
+            />
+          </div>
+        )}
         {isLoading ? (
           <LoadingRows />
         ) : error ? (

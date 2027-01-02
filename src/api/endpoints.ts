@@ -9,11 +9,15 @@ export const ENDPOINTS = {
     providers: "/auth/providers",
     google: "/oauth2/authorization/google",
     googleSignUp: "/auth/google/sign-up",
+    forgotPassword: "/auth/password/forgot",
+    resetPassword: "/auth/password/reset",
+    confirmEmail: "/auth/email/confirm",
   },
   user: {
     profile: "/api/v1/user/profile",
     events: "/api/v1/user/events",
     guide: "/api/v1/user/guide",
+    achievements: "/api/v1/user/achievements",
     connectGoogle: "/api/v1/user/google/connect",
   },
   habit: {
@@ -32,6 +36,33 @@ export const ENDPOINTS = {
     resume: (id: string) => `/api/v1/habit/${id}/resume`,
     byId: (id: string) => `/api/v1/habit/${id}`,
     weeklyReview: "/api/v1/habit/weekly-review",
+  },
+  events: {
+    /** Needs no account. */
+    open: "/api/v1/events/open",
+    mine: "/api/v1/events",
+    participation: (id: string) => `/api/v1/events/${id}/participation`,
+    avatar: (id: string) => `/api/v1/events/${id}/participation/avatar`,
+    feedback: (id: string) => `/api/v1/events/${id}/participation/feedback`,
+    leaderboard: (id: string) => `/api/v1/events/${id}/leaderboard`,
+    visits: (id: string) => `/api/v1/events/open/${id}/visits`,
+  },
+  email: {
+    preferences: "/api/v1/email/preferences",
+    /** Behind a link in an email, without an account. */
+    open: "/api/v1/email/open/preferences",
+    sender: "/api/v1/email/open/sender",
+    confirmation: "/api/v1/email/confirmation",
+  },
+  adminEmail: {
+    overview: "/api/v1/admin/email/overview",
+    records: "/api/v1/admin/email/messages",
+    retry: (id: string) => `/api/v1/admin/email/messages/${id}/retry`,
+    webhookProblems: "/api/v1/admin/email/webhook-problems",
+    test: "/api/v1/admin/email/test",
+    automatic: "/api/v1/admin/email/automatic",
+    switch: (kind: string) => `/api/v1/admin/email/automatic/${kind}`,
+    actions: "/api/v1/admin/email/actions",
   },
   group: {
     mine: "/api/v1/group/mine",

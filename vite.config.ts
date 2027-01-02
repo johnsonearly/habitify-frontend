@@ -19,7 +19,7 @@ export default defineConfig({
       includeAssets: [],
       injectManifest: {
         // The app's own files only. Other alphabets of the font are fetched when a page needs them.
-        globPatterns: ['index.html', 'assets/*.{js,css}', 'assets/inter-latin-*.woff2'],
+        globPatterns: ['index.html', 'assets/*.{js,css}', 'assets/inter-latin-*.woff2', 'assets/bungee-latin-400-*.woff2'],
         rollupFormat: 'iife',
       },
       // Lets push notifications be tried with `npm run dev`. Nothing is cached there.
