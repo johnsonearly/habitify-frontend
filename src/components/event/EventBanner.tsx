@@ -33,7 +33,7 @@ export default function EventBanner({ event, theme, onChanged }: Props) {
           </p>
           <h2 className="mt-2.5 font-game text-2xl uppercase leading-none text-sun sm:text-3xl">{name}</h2>
           <p className="mt-1.5 text-sm leading-relaxed sm:text-base">
-            In this town while everyone else is playing you're locked in.... Huss huss huss.
+            In this town while everyone else is  out playing you're locked in.... Huss huss huss.
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
             {!closed && <EnterLink event={event} size="sm" />}
