@@ -18,7 +18,7 @@ interface Props {
 
 /** An event that is coming or on, as a guest on the homepage. Everything else about it is one tap away. */
 export default function EventBanner({ event, theme, onChanged }: Props) {
-  const { id, name, days, status } = event;
+  const { id, name, status } = event;
   const world = useMemo(() => theme.art.world(), [theme]);
   const moment = nextMoment(event);
   const closed = status === "ACTIVE" && !canJoin(event) && !isSignedIn();
